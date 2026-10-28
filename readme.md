@@ -25,8 +25,7 @@ Update paths such as `PROJECT_ROOT`, `ARTIFACTS_DIR`, `CONFIGS_DIR`, and the SSH
 Run `make` to display the available targets. Generate the SSH keys, then deploy the routers:
 
 ```bash
-make ssh-keys
-make deploy-routers
+make ssh-keys && make deploy-routers
 ```
 
 The deployment downloads the RouterOS CHR disk image when it is missing and creates `mikrotik0` through `mikrotik3` in VirtualBox.
