@@ -225,12 +225,12 @@ VirtualCorp SSH Keys generadas correctamente
 
 Claves privadas (LOCAL):
   ${PRIVATE_KEY_DIR}/vcorp_auditor
-  ${PRIVATE_KEY_DIR}/sysadmin
+  ${PRIVATE_KEY_DIR}/vcorp_sysadmin
   ${PRIVATE_KEY_DIR}/vcorp_mikrotik
 
 Claves públicas (REPO):
   ${PUBLIC_KEY_DIR}/vcorp_auditor.pub
-  ${PUBLIC_KEY_DIR}/sysadmin.pub
+  ${PUBLIC_KEY_DIR}/vcorp_sysadmin.pub
   ${PUBLIC_KEY_DIR}/vcorp_mikrotik.pub
 
 Reglas de seguridad:
