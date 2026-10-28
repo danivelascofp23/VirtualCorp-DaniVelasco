@@ -209,10 +209,10 @@ EOF
 
 
 # =========================
-# INSTALL VAGRANT KEY
+# INSTALL SYSADMIN PUBLIC KEY FOR THE VAGRANT USER
 # =========================
 
-log_info "Injecting Vagrant insecure key"
+log_info "Installing sysadmin public key for the Vagrant user"
 
 scp -o StrictHostKeyChecking=no \
     -o UserKnownHostsFile=/dev/null \
