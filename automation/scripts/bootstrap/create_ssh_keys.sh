@@ -64,21 +64,27 @@ log_err() {
 ###############################################################################
 
 check_repo_for_private_keys() {
-    log_info "Comprovant que no hi ha claus privades al repositori..."
+    log_info "Comprobando que no haya claves privadas en el repositorio..."
 
-    local found
-    found=$(find "${PROJECT_ROOT}" -type f \( -name "*.key" -o -name "id_*" -o -name "*.pem" \) 2>/dev/null || true)
+    local found=""
+
+    # Buscar claves privadas por nombre, excluyendo las claves públicas.
+    found=$(find "${PROJECT_ROOT}" -type f \
+        \( -name "*.key" -o -name "*.pem" -o -name "id_*" \
+        -o -name "vcorp_auditor" -o -name "sysadmin" \
+        -o -name "vcorp_mikrotik" \) \
+        ! -name "*.pub" 2>/dev/null || true)
 
     if [[ -n "${found}" ]]; then
         echo
-        log_err "S'han detectat possibles claus privades dins del repositori!"
+        log_err "Se han detectado posibles claves privadas dentro del repositorio:"
         echo "${found}"
         echo
-        log_err "Refusa continuar per seguretat."
+        log_err "No se generarán nuevas claves por seguridad."
         exit 1
     fi
 
-    log_ok "No s'han detectat secrets al repositori."
+    log_ok "No se han detectado claves privadas por nombre."
 }
 
 ###############################################################################
@@ -214,21 +220,24 @@ generate_mikrotik_key
 cat <<EOF
 
 ==================================================
-VirtualCorp SSH Keys generades correctament
+VirtualCorp SSH Keys generadas correctamente
 ==================================================
 
-Privades (LOCAL):
+Claves privadas (LOCAL):
   ${PRIVATE_KEY_DIR}/vcorp_auditor
   ${PRIVATE_KEY_DIR}/sysadmin
+  ${PRIVATE_KEY_DIR}/vcorp_mikrotik
 
-Públiques (REPO):
+Claves públicas (REPO):
   ${PUBLIC_KEY_DIR}/vcorp_auditor.pub
   ${PUBLIC_KEY_DIR}/sysadmin.pub
+  ${PUBLIC_KEY_DIR}/vcorp_mikrotik.pub
 
-Regles del laboratori:
-  - NO pujar mai claus privades a GitHub
-  - sysadmin → administració + Ansible
-  - vcorp_auditor → accés professor / auditoria
+Reglas de seguridad:
+  - No subir nunca claves privadas a GitHub.
+  - sysadmin: clave de administración del laboratorio.
+  - vcorp_auditor: clave de auditoría.
+  - vcorp_mikrotik: clave específica para MikroTik.
 
 ==================================================
 EOF
