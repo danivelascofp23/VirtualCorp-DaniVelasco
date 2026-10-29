@@ -184,16 +184,6 @@ EOF
         -p "$SSH_PORT" \
         admin@127.0.0.1 \
         "/interface print detail"
-    # =========================================================
-    # IMPORTAR CLAU SSH DE L'AUDITOR A LA PLANTILLA
-    # =========================================================
-    log_info "Copiant i important la clau SSH de l'auditor (vcorp-auditor.pub)..."
-    
-    scp -P "${SSH_PORT}" -o StrictHostKeyChecking=no -i "${PRIVATE_KEY_DIR}/vcorp_mikrotik" \
-        "${PUBLIC_KEY_DIR}/vcorp-auditor.pub" admin@127.0.0.1:/vcorp-auditor.pub || true
-
-    ssh -p "${SSH_PORT}" -o StrictHostKeyChecking=no -i "${PRIVATE_KEY_DIR}/vcorp_mikrotik" \
-        admin@127.0.0.1 "/user ssh-keys import public-key-file=vcorp-auditor.pub user=sysadmin" || true
 
     # =========================
     # SHUTDOWN
