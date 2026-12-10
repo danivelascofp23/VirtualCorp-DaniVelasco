@@ -55,10 +55,37 @@ ping 1.1.1.1 count=4
 
 The lab is ready when all four routers can reach one another and each can reach the internet.
 
-To run the automated checks from the host (VM state, NIC/network mapping, SSH keys and pings from `mikrotik0`) and save the output as evidence under `docs/evidencies/activitat-01/`:
+To run the automated checks from the host and save the output as evidence under `docs/evidencies/activitat-01/`:
 
 ```bash
 make validate-routers
+```
+
+It checks VM state, NIC/network mapping, IP addresses, both authorized SSH keys, and pings from every router to the other three, to a public IP and to a domain name. Only `mikrotik0` has a NAT interface, so the internal routers are reached by jumping through it (`mikrotik0` has `/ip ssh forwarding-enabled=local`). Add this to `~/.ssh/config` and connect with `ssh vcorp-mikrotik1`:
+
+```text
+Host vcorp-*
+    User sysadmin
+    IdentityFile ~/.ssh/vcorp_sysadmin
+    IdentitiesOnly yes
+    # The routers get new host keys on every redeploy: keep them apart and
+    # delete this file after running reset-routers.
+    UserKnownHostsFile ~/.ssh/known_hosts_vcorp
+    StrictHostKeyChecking accept-new
+
+Host vcorp-mikrotik0
+    HostName 127.0.0.1
+    Port 2200
+
+Host vcorp-mikrotik1 vcorp-mikrotik2 vcorp-mikrotik3
+    ProxyJump vcorp-mikrotik0
+
+Host vcorp-mikrotik1
+    HostName 10.28.0.226
+Host vcorp-mikrotik2
+    HostName 10.28.0.230
+Host vcorp-mikrotik3
+    HostName 10.28.0.234
 ```
 
 This repository belongs to delegation 28 (`10.28.0.0/16`). See [docs/activitat-01.md](docs/activitat-01.md) for the addressing plan, decisions and validation of activity 1.

@@ -547,16 +547,29 @@ EOF
             "admin@127.0.0.1:$key_remote" \
             || return 1
 
-        ssh \
-            -o StrictHostKeyChecking=no \
-            -o UserKnownHostsFile=/dev/null \
-            -p "$ssh_port" \
-            admin@127.0.0.1 \
-            "/user ssh-keys import user=sysadmin public-key-file=$key_remote" \
-            || {
-                log_err "No s'ha pogut importar la clau $key_remote."
-                return 1
-            }
+        # RouterOS pot trigar uns instants a registrar el fitxer pujat per scp:
+        # si l'import arriba abans, falla amb "input does not match any value
+        # of public-key-file". Es reintenta unes quantes vegades.
+        local attempt imported=false
+        for attempt in 1 2 3 4 5; do
+            if ssh \
+                -o StrictHostKeyChecking=no \
+                -o UserKnownHostsFile=/dev/null \
+                -o LogLevel=ERROR \
+                -p "$ssh_port" \
+                admin@127.0.0.1 \
+                "/user ssh-keys import user=sysadmin public-key-file=$key_remote"; then
+                imported=true
+                break
+            fi
+            log_warn "Import de $key_remote fallat (intent $attempt/5); es reintenta..."
+            sleep 2
+        done
+
+        if [[ "$imported" != true ]]; then
+            log_err "No s'ha pogut importar la clau $key_remote."
+            return 1
+        fi
     done
 
     log_ok "Bootstrap de '$name' completat"
@@ -628,8 +641,12 @@ EOF
     done
 
     if [[ "$nat" == true ]]; then
+        # forwarding-enabled=local: permet fer servir el router de vora com a
+        # salt SSH (ssh -J) cap als routers interns, que no tenen NAT. Només
+        # està disponible per a usuaris ja autenticats (sysadmin amb clau).
         cat >> "$rsc_file" <<EOF
 /ip firewall nat add chain=srcnat out-interface=ether1 action=masquerade
+/ip ssh set forwarding-enabled=local
 EOF
     fi
 

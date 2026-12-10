@@ -35,6 +35,13 @@ que no són ni l'adreça de xarxa ni la de difusió i que cap subxarxa se superp
 - **Noms de les xarxes internes:** s'utilitzen els noms exactes que exigeix
   l'enunciat (`rt0_1`, `rt1_2`, `rt2_3`, `pl3_direccio`...) per evitar haver de
   redesplegar els routers a l'activitat 2.
+- **Administració de mikrotik1..3 sense NAT:** mikrotik0 té
+  `/ip ssh set forwarding-enabled=local`, de manera que s'hi pot fer salt SSH
+  (vegeu el bloc `~/.ssh/config` del README). Només ho poden fer
+  usuaris ja autenticats (sysadmin amb clau). Això permet validar i administrar
+  tots els routers des de l'amfitrió sense afegir cap NIC NAT.
+- **Els routers queden en marxa:** `deploy_routers.sh` arrenca els quatre routers
+  en acabar (abans quedaven apagats després de la configuració).
 - **Accés SSH:** l'usuari `sysadmin` (grup `full`) té autoritzades la clau personal
   `vcorp_sysadmin` i la clau del professor `vcorp_auditor` (sense modificar).
   La contrasenya de `sysadmin` es defineix a `.env` (`ROUTER_SYSADMIN_PASSWORD`) i no
@@ -50,30 +57,47 @@ que no són ni l'adreça de xarxa ni la de difusió i que cap subxarxa se superp
 | `log_error` no existia (només `log_err`): qualsevol missatge d'error acabava en "command not found". | Afegit l'àlies a `common.sh`; els errors van a stderr. |
 | mikrotik0 no tenia interfície a la xarxa privada. | Afegida `privada` 10.28.0.129/26 a ether4. |
 | El README mostrava adreces de la delegació 1 (10.1.x.x). | Actualitzat a 10.28.x.x. |
+| Els routers desplegats feien servir xarxes internes amb noms antics (`r0-r1`, `pl3-direccio`), no tenien la clau del professor i mikrotik0 no tenia la xarxa privada. | Redesplegats amb `make reset-routers` a partir del codi corregit. |
+| La validació només es podia fer des de mikrotik0; la resta requeria la consola de VirtualBox. | Salt SSH per mikrotik0: `validate_routers.sh` comprova els quatre routers automàticament. |
 
 ## 4. Validació
 
-`make validate-routers` comprova i desa a `docs/evidencies/activitat-01/`:
+`make validate-routers` (`infrastructure/bash/validate_routers.sh`) comprova des de
+l'amfitrió, per a **cada un dels quatre routers** (mikrotik1..3 per salt SSH a través
+de mikrotik0):
 
-- Els quatre routers existeixen i estan en execució.
-- Cada NIC està en el mode i la xarxa interna previstos; només mikrotik0 té NAT.
-- Accés SSH amb la clau personal a mikrotik0 (127.0.0.1:2200).
-- Les claus `vcorp_sysadmin` i `vcorp_auditor` estan autoritzades a `sysadmin`.
-- Ping des de mikrotik0 a les adreces dels altres routers, a 1.1.1.1 i a un domini.
-- Taula de rutes (rutes RIP).
+- Que la VM existeix i està en execució.
+- Que cada NIC està en el mode i la xarxa interna previstos i que només mikrotik0 té NAT.
+- Accés SSH amb la clau personal (`vcorp_sysadmin`) i identitat del router.
+- Les adreces IP i màscares del disseny.
+- Que les claus `vcorp_sysadmin` i `vcorp_auditor` (professor) estan autoritzades a
+  `sysadmin`. Es compara l'empremta SHA256 amb la de `configs/ssh/vcorp_auditor.pub`.
+- Ping als altres tres routers i a 1.1.1.1 (obligatori) i a `mikrotik.com` (informatiu).
+- Taula de rutes actives (RIP).
 
-Comprovacions manuals pendents (des de la consola de VirtualBox de mikrotik1, 2 i 3):
+La sortida es desa, sense codis de color, a `docs/evidencies/activitat-01/`.
 
-```text
-ping 10.28.0.225 count=4
-ping 10.28.0.226 count=4
-ping 10.28.0.230 count=4
-ping 10.28.0.234 count=4
-ping 1.1.1.1 count=4
-```
+### Resultats (2026-12-11)
 
-Persistència: reiniciar els routers (`/system reboot`) i tornar a executar
-`make validate-routers`.
+| Evidència | Situació | Resultat |
+| --- | --- | --- |
+| `validacio-20261211-003105.txt` | Just després de `make reset-routers` | Totes les comprovacions superades |
+| `validacio-20261211-003236.txt` | Després de reiniciar els quatre routers amb `/system reboot` (persistència) | Totes les comprovacions superades |
 
-> Les evidències d'aquesta carpeta són sortides reals de l'execució a l'equip
-> amfitrió. Encara no se n'ha generat cap amb la versió corregida.
+- Connectivitat completa entre els quatre routers i sortida a Internet des de tots.
+- RIP: mikrotik0 aprèn totes les xarxes de la delegació (10 rutes 10.28.x actives).
+- Resolució DNS: només mikrotik0 resol noms (DNS rebut del DHCP de la NAT de
+  VirtualBox). mikrotik1..3 no tenen DNS configurat: l'enunciat demana la prova amb
+  domini "si la configuració DNS ho permet". El servei DNS de la delegació es
+  desplegarà en una activitat posterior.
+- La clau del professor no es pot provar iniciant sessió (no tenim la seva clau
+  privada). Es verifica que la clau pública instal·lada a cada router té la mateixa
+  empremta que `configs/ssh/vcorp_auditor.pub` del repositori inicial
+  (`SHA256:l4PBUaqvAae9BinLB1rAZ4xd+dEG+9AQNton9AzfICg`).
+
+### Incidència durant el redesplegament
+
+`/user ssh-keys import` fallava de manera intermitent amb *input does not match any
+value of public-key-file*: RouterOS encara no havia registrat el fitxer pujat per `scp`.
+`bootstrap_routeros` ara reintenta la importació fins a 5 vegades. Al redesplegament
+final va caldre el reintent a 3 dels 4 routers.

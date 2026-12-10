@@ -39,7 +39,17 @@ create_router "mikrotik3" 2203 \
   --intnets "rt2_3" "pl3" "pl3_direccio" \
   --ips "10.28.0.234/30" "10.28.3.1/25" "10.28.3.129/25" \
   --gateway "10.28.0.233"
-  
+
+# create_router deixa cada router apagat després de configurar-lo.
+# Els arrenquem perquè la infraestructura quedi operativa.
+for router in mikrotik0 mikrotik1 mikrotik2 mikrotik3; do
+  if ! "$VBOXMANAGE_BIN" showvminfo "$router" --machinereadable | grep -q '^VMState="running"'; then
+    log_info "Arrencant '$router'"
+    "$VBOXMANAGE_BIN" startvm "$router" --type headless
+  fi
+done
+wait_ssh 127.0.0.1 2200 120
+
 log_info "=========================================="
 log_info "[+] Routers desplegats correctament."
 log_info "=========================================="

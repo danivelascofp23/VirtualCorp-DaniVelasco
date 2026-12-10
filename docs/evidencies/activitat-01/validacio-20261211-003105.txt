@@ -1,0 +1,194 @@
+[INFO] Validació activitat 1 - delegació 28 - 2026-12-11T00:31:05+01:00
+[ OK ] mikrotik0 en execució
+[ OK ] mikrotik0 NIC1: NAT
+[ OK ] mikrotik0 NIC2: intnet 'rt0_1'
+[ OK ] mikrotik0 NIC3: intnet 'dmz'
+[ OK ] mikrotik0 NIC4: intnet 'privada'
+[ OK ] mikrotik1 en execució
+[ OK ] mikrotik1 NIC1: intnet 'rt0_1'
+[ OK ] mikrotik1 NIC2: intnet 'rt0_1'
+[ OK ] mikrotik1 NIC3: intnet 'rt1_2'
+[ OK ] mikrotik1 NIC4: intnet 'pl0'
+[ OK ] mikrotik2 en execució
+[ OK ] mikrotik2 NIC1: intnet 'rt1_2'
+[ OK ] mikrotik2 NIC2: intnet 'rt1_2'
+[ OK ] mikrotik2 NIC3: intnet 'rt2_3'
+[ OK ] mikrotik2 NIC4: intnet 'pl1'
+[ OK ] mikrotik2 NIC5: intnet 'pl2'
+[ OK ] mikrotik3 en execució
+[ OK ] mikrotik3 NIC1: intnet 'rt2_3'
+[ OK ] mikrotik3 NIC2: intnet 'rt2_3'
+[ OK ] mikrotik3 NIC3: intnet 'pl3'
+[ OK ] mikrotik3 NIC4: intnet 'pl3_direccio'
+[INFO] Empremta clau professor (vcorp_auditor.pub): SHA256:l4PBUaqvAae9BinLB1rAZ4xd+dEG+9AQNton9AzfICg
+[INFO] Empremta clau personal  (vcorp_sysadmin.pub): SHA256:ag6fiOGmcZZD7aThIAostXjTpau33ijyGkUXSGNrac4
+
+[INFO] ================ mikrotik0 (127.0.0.1) ================
+[ OK ] SSH amb la clau personal (sysadmin) a mikrotik0
+[ OK ] mikrotik0: identitat 'mikrotik0'
+      0   address=10.28.0.225/30 network=10.28.0.224 interface=ether2 actual-interface=ether2 vrf=main
+      1   address=10.28.0.193/27 network=10.28.0.192 interface=ether3 actual-interface=ether3 vrf=main
+      2   address=10.28.0.129/26 network=10.28.0.128 interface=ether4 actual-interface=ether4 vrf=main
+      3 D address=10.0.2.15/24 network=10.0.2.0 interface=ether1 actual-interface=ether1 vrf=main
+      
+[ OK ] mikrotik0 té 10.28.0.225/30
+[ OK ] mikrotik0 té 10.28.0.193/27
+[ OK ] mikrotik0 té 10.28.0.129/26
+      0 user=sysadmin key-type=ed25519 bits=256 info=vcorp_sysadmin@virtualcorp fingerprint=SHA256:ag6fiOGmcZZD7aThIAostXjTpau33ijyGkUXSGNrac4=
+      1 user=sysadmin key-type=ed25519 bits=256 info=vcorp_auditor@virtualcorp fingerprint=SHA256:l4PBUaqvAae9BinLB1rAZ4xd+dEG+9AQNton9AzfICg=
+      
+[ OK ] mikrotik0: clau del professor autoritzada a sysadmin
+[ OK ] mikrotik0: clau personal autoritzada a sysadmin
+[INFO] Rutes actives de mikrotik0
+      DAd dst-address=0.0.0.0/0 routing-table=main gateway=10.0.2.2 immediate-gw=10.0.2.2%ether1 distance=1 scope=30 target-scope=10 vrf-interface=ether1
+      DAc dst-address=10.0.2.0/24 routing-table=main gateway=ether1 immediate-gw=ether1 distance=0 scope=10 target-scope=5 local-address=10.0.2.15%ether1
+      DAr dst-address=10.28.0.0/25 routing-table=main gateway=10.28.0.226%ether2 immediate-gw=10.28.0.226%ether2 distance=120 scope=20 target-scope=10
+      DAc dst-address=10.28.0.128/26 routing-table=main gateway=ether4 immediate-gw=ether4 distance=0 scope=10 target-scope=5 local-address=10.28.0.129%ether4
+      DAc dst-address=10.28.0.192/27 routing-table=main gateway=ether3 immediate-gw=ether3 distance=0 scope=10 target-scope=5 local-address=10.28.0.193%ether3
+      DAc dst-address=10.28.0.224/30 routing-table=main gateway=ether2 immediate-gw=ether2 distance=0 scope=10 target-scope=5 local-address=10.28.0.225%ether2
+      DAr dst-address=10.28.0.228/30 routing-table=main gateway=10.28.0.226%ether2 immediate-gw=10.28.0.226%ether2 distance=120 scope=20 target-scope=10
+      DAr dst-address=10.28.0.232/30 routing-table=main gateway=10.28.0.226%ether2 immediate-gw=10.28.0.226%ether2 distance=120 scope=20 target-scope=10
+      DAr dst-address=10.28.1.0/24 routing-table=main gateway=10.28.0.226%ether2 immediate-gw=10.28.0.226%ether2 distance=120 scope=20 target-scope=10
+      DAr dst-address=10.28.2.0/24 routing-table=main gateway=10.28.0.226%ether2 immediate-gw=10.28.0.226%ether2 distance=120 scope=20 target-scope=10
+      DAr dst-address=10.28.3.0/25 routing-table=main gateway=10.28.0.226%ether2 immediate-gw=10.28.0.226%ether2 distance=120 scope=20 target-scope=10
+      DAr dst-address=10.28.3.128/25 routing-table=main gateway=10.28.0.226%ether2 immediate-gw=10.28.0.226%ether2 distance=120 scope=20 target-scope=10
+      
+[INFO] Connectivitat des de mikrotik0
+          sent=3 received=3 packet-loss=0% min-rtt=256us avg-rtt=311us 
+[ OK ] mikrotik0 -> 10.28.0.226
+          sent=3 received=3 packet-loss=0% min-rtt=567us avg-rtt=581us 
+[ OK ] mikrotik0 -> 10.28.0.230
+          sent=3 received=3 packet-loss=0% min-rtt=643us avg-rtt=693us 
+[ OK ] mikrotik0 -> 10.28.0.234
+          sent=3 received=3 packet-loss=0% min-rtt=2ms870us avg-rtt=3ms190us 
+[ OK ] mikrotik0 -> 1.1.1.1
+          sent=3 received=3 packet-loss=0% min-rtt=62ms964us avg-rtt=63ms111us 
+[ OK ] mikrotik0 -> mikrotik.com
+
+[INFO] ================ mikrotik1 (10.28.0.226) ================
+[ OK ] SSH amb la clau personal (sysadmin) a mikrotik1
+[ OK ] mikrotik1: identitat 'mikrotik1'
+      0 address=10.28.0.226/30 network=10.28.0.224 interface=ether2 actual-interface=ether2 vrf=main
+      1 address=10.28.0.229/30 network=10.28.0.228 interface=ether3 actual-interface=ether3 vrf=main
+      2 address=10.28.0.1/25 network=10.28.0.0 interface=ether4 actual-interface=ether4 vrf=main
+      
+[ OK ] mikrotik1 té 10.28.0.226/30
+[ OK ] mikrotik1 té 10.28.0.229/30
+[ OK ] mikrotik1 té 10.28.0.1/25
+      0 user=sysadmin key-type=ed25519 bits=256 info=vcorp_sysadmin@virtualcorp fingerprint=SHA256:ag6fiOGmcZZD7aThIAostXjTpau33ijyGkUXSGNrac4=
+      1 user=sysadmin key-type=ed25519 bits=256 info=vcorp_auditor@virtualcorp fingerprint=SHA256:l4PBUaqvAae9BinLB1rAZ4xd+dEG+9AQNton9AzfICg=
+      
+[ OK ] mikrotik1: clau del professor autoritzada a sysadmin
+[ OK ] mikrotik1: clau personal autoritzada a sysadmin
+[INFO] Rutes actives de mikrotik1
+      0  As dst-address=0.0.0.0/0 routing-table=main gateway=10.28.0.225 immediate-gw=10.28.0.225%ether2 distance=1 scope=30 target-scope=10
+        DAr dst-address=10.0.2.0/24 routing-table=main gateway=10.28.0.225%ether2 immediate-gw=10.28.0.225%ether2 distance=120 scope=20 target-scope=10
+        DAc dst-address=10.28.0.0/25 routing-table=main gateway=ether4 immediate-gw=ether4 distance=0 scope=10 target-scope=5 local-address=10.28.0.1%ether4
+        DAr dst-address=10.28.0.128/26 routing-table=main gateway=10.28.0.225%ether2 immediate-gw=10.28.0.225%ether2 distance=120 scope=20 target-scope=10
+        DAr dst-address=10.28.0.192/27 routing-table=main gateway=10.28.0.225%ether2 immediate-gw=10.28.0.225%ether2 distance=120 scope=20 target-scope=10
+        DAc dst-address=10.28.0.224/30 routing-table=main gateway=ether2 immediate-gw=ether2 distance=0 scope=10 target-scope=5 local-address=10.28.0.226%ether2
+        DAc dst-address=10.28.0.228/30 routing-table=main gateway=ether3 immediate-gw=ether3 distance=0 scope=10 target-scope=5 local-address=10.28.0.229%ether3
+        DAr dst-address=10.28.0.232/30 routing-table=main gateway=10.28.0.230%ether3 immediate-gw=10.28.0.230%ether3 distance=120 scope=20 target-scope=10
+        DAr dst-address=10.28.1.0/24 routing-table=main gateway=10.28.0.230%ether3 immediate-gw=10.28.0.230%ether3 distance=120 scope=20 target-scope=10
+        DAr dst-address=10.28.2.0/24 routing-table=main gateway=10.28.0.230%ether3 immediate-gw=10.28.0.230%ether3 distance=120 scope=20 target-scope=10
+        DAr dst-address=10.28.3.0/25 routing-table=main gateway=10.28.0.230%ether3 immediate-gw=10.28.0.230%ether3 distance=120 scope=20 target-scope=10
+        DAr dst-address=10.28.3.128/25 routing-table=main gateway=10.28.0.230%ether3 immediate-gw=10.28.0.230%ether3 distance=120 scope=20 target-scope=10
+      
+[INFO] Connectivitat des de mikrotik1
+          sent=3 received=3 packet-loss=0% min-rtt=199us avg-rtt=299us 
+[ OK ] mikrotik1 -> 10.28.0.225
+          sent=3 received=3 packet-loss=0% min-rtt=239us avg-rtt=262us 
+[ OK ] mikrotik1 -> 10.28.0.230
+          sent=3 received=3 packet-loss=0% min-rtt=504us avg-rtt=521us 
+[ OK ] mikrotik1 -> 10.28.0.234
+          sent=3 received=3 packet-loss=0% min-rtt=3ms574us avg-rtt=3ms862us 
+[ OK ] mikrotik1 -> 1.1.1.1
+      failure: resolve failed (:ping; line 1)
+[WARN] mikrotik1 -> mikrotik.com sense resposta (informatiu: el router no té DNS configurat)
+
+[INFO] ================ mikrotik2 (10.28.0.230) ================
+[ OK ] SSH amb la clau personal (sysadmin) a mikrotik2
+[ OK ] mikrotik2: identitat 'mikrotik2'
+      0 address=10.28.0.230/30 network=10.28.0.228 interface=ether2 actual-interface=ether2 vrf=main
+      1 address=10.28.0.233/30 network=10.28.0.232 interface=ether3 actual-interface=ether3 vrf=main
+      2 address=10.28.1.1/24 network=10.28.1.0 interface=ether4 actual-interface=ether4 vrf=main
+      3 address=10.28.2.1/24 network=10.28.2.0 interface=ether5 actual-interface=ether5 vrf=main
+      
+[ OK ] mikrotik2 té 10.28.0.230/30
+[ OK ] mikrotik2 té 10.28.0.233/30
+[ OK ] mikrotik2 té 10.28.1.1/24
+[ OK ] mikrotik2 té 10.28.2.1/24
+      0 user=sysadmin key-type=ed25519 bits=256 info=vcorp_sysadmin@virtualcorp fingerprint=SHA256:ag6fiOGmcZZD7aThIAostXjTpau33ijyGkUXSGNrac4=
+      1 user=sysadmin key-type=ed25519 bits=256 info=vcorp_auditor@virtualcorp fingerprint=SHA256:l4PBUaqvAae9BinLB1rAZ4xd+dEG+9AQNton9AzfICg=
+      
+[ OK ] mikrotik2: clau del professor autoritzada a sysadmin
+[ OK ] mikrotik2: clau personal autoritzada a sysadmin
+[INFO] Rutes actives de mikrotik2
+      0  As dst-address=0.0.0.0/0 routing-table=main gateway=10.28.0.229 immediate-gw=10.28.0.229%ether2 distance=1 scope=30 target-scope=10
+        DAr dst-address=10.0.2.0/24 routing-table=main gateway=10.28.0.229%ether2 immediate-gw=10.28.0.229%ether2 distance=120 scope=20 target-scope=10
+        DAr dst-address=10.28.0.0/25 routing-table=main gateway=10.28.0.229%ether2 immediate-gw=10.28.0.229%ether2 distance=120 scope=20 target-scope=10
+        DAr dst-address=10.28.0.128/26 routing-table=main gateway=10.28.0.229%ether2 immediate-gw=10.28.0.229%ether2 distance=120 scope=20 target-scope=10
+        DAr dst-address=10.28.0.192/27 routing-table=main gateway=10.28.0.229%ether2 immediate-gw=10.28.0.229%ether2 distance=120 scope=20 target-scope=10
+        DAr dst-address=10.28.0.224/30 routing-table=main gateway=10.28.0.229%ether2 immediate-gw=10.28.0.229%ether2 distance=120 scope=20 target-scope=10
+        DAc dst-address=10.28.0.228/30 routing-table=main gateway=ether2 immediate-gw=ether2 distance=0 scope=10 target-scope=5 local-address=10.28.0.230%ether2
+        DAc dst-address=10.28.0.232/30 routing-table=main gateway=ether3 immediate-gw=ether3 distance=0 scope=10 target-scope=5 local-address=10.28.0.233%ether3
+        DAc dst-address=10.28.1.0/24 routing-table=main gateway=ether4 immediate-gw=ether4 distance=0 scope=10 target-scope=5 local-address=10.28.1.1%ether4
+        DAc dst-address=10.28.2.0/24 routing-table=main gateway=ether5 immediate-gw=ether5 distance=0 scope=10 target-scope=5 local-address=10.28.2.1%ether5
+        DAr dst-address=10.28.3.0/25 routing-table=main gateway=10.28.0.234%ether3 immediate-gw=10.28.0.234%ether3 distance=120 scope=20 target-scope=10
+        DAr dst-address=10.28.3.128/25 routing-table=main gateway=10.28.0.234%ether3 immediate-gw=10.28.0.234%ether3 distance=120 scope=20 target-scope=10
+      
+[INFO] Connectivitat des de mikrotik2
+          sent=3 received=3 packet-loss=0% min-rtt=382us avg-rtt=509us 
+[ OK ] mikrotik2 -> 10.28.0.225
+          sent=3 received=3 packet-loss=0% min-rtt=196us avg-rtt=273us 
+[ OK ] mikrotik2 -> 10.28.0.226
+          sent=3 received=3 packet-loss=0% min-rtt=262us avg-rtt=316us 
+[ OK ] mikrotik2 -> 10.28.0.234
+          sent=3 received=3 packet-loss=0% min-rtt=3ms339us avg-rtt=3ms386us 
+[ OK ] mikrotik2 -> 1.1.1.1
+      failure: resolve failed (:ping; line 1)
+[WARN] mikrotik2 -> mikrotik.com sense resposta (informatiu: el router no té DNS configurat)
+
+[INFO] ================ mikrotik3 (10.28.0.234) ================
+[ OK ] SSH amb la clau personal (sysadmin) a mikrotik3
+[ OK ] mikrotik3: identitat 'mikrotik3'
+      0 address=10.28.0.234/30 network=10.28.0.232 interface=ether2 actual-interface=ether2 vrf=main
+      1 address=10.28.3.1/25 network=10.28.3.0 interface=ether3 actual-interface=ether3 vrf=main
+      2 address=10.28.3.129/25 network=10.28.3.128 interface=ether4 actual-interface=ether4 vrf=main
+      
+[ OK ] mikrotik3 té 10.28.0.234/30
+[ OK ] mikrotik3 té 10.28.3.1/25
+[ OK ] mikrotik3 té 10.28.3.129/25
+      0 user=sysadmin key-type=ed25519 bits=256 info=vcorp_sysadmin@virtualcorp fingerprint=SHA256:ag6fiOGmcZZD7aThIAostXjTpau33ijyGkUXSGNrac4=
+      1 user=sysadmin key-type=ed25519 bits=256 info=vcorp_auditor@virtualcorp fingerprint=SHA256:l4PBUaqvAae9BinLB1rAZ4xd+dEG+9AQNton9AzfICg=
+      
+[ OK ] mikrotik3: clau del professor autoritzada a sysadmin
+[ OK ] mikrotik3: clau personal autoritzada a sysadmin
+[INFO] Rutes actives de mikrotik3
+      0  As dst-address=0.0.0.0/0 routing-table=main gateway=10.28.0.233 immediate-gw=10.28.0.233%ether2 distance=1 scope=30 target-scope=10
+        DAr dst-address=10.0.2.0/24 routing-table=main gateway=10.28.0.233%ether2 immediate-gw=10.28.0.233%ether2 distance=120 scope=20 target-scope=10
+        DAr dst-address=10.28.0.0/25 routing-table=main gateway=10.28.0.233%ether2 immediate-gw=10.28.0.233%ether2 distance=120 scope=20 target-scope=10
+        DAr dst-address=10.28.0.128/26 routing-table=main gateway=10.28.0.233%ether2 immediate-gw=10.28.0.233%ether2 distance=120 scope=20 target-scope=10
+        DAr dst-address=10.28.0.192/27 routing-table=main gateway=10.28.0.233%ether2 immediate-gw=10.28.0.233%ether2 distance=120 scope=20 target-scope=10
+        DAr dst-address=10.28.0.224/30 routing-table=main gateway=10.28.0.233%ether2 immediate-gw=10.28.0.233%ether2 distance=120 scope=20 target-scope=10
+        DAr dst-address=10.28.0.228/30 routing-table=main gateway=10.28.0.233%ether2 immediate-gw=10.28.0.233%ether2 distance=120 scope=20 target-scope=10
+        DAc dst-address=10.28.0.232/30 routing-table=main gateway=ether2 immediate-gw=ether2 distance=0 scope=10 target-scope=5 local-address=10.28.0.234%ether2
+        DAr dst-address=10.28.1.0/24 routing-table=main gateway=10.28.0.233%ether2 immediate-gw=10.28.0.233%ether2 distance=120 scope=20 target-scope=10
+        DAr dst-address=10.28.2.0/24 routing-table=main gateway=10.28.0.233%ether2 immediate-gw=10.28.0.233%ether2 distance=120 scope=20 target-scope=10
+        DAc dst-address=10.28.3.0/25 routing-table=main gateway=ether3 immediate-gw=ether3 distance=0 scope=10 target-scope=5 local-address=10.28.3.1%ether3
+        DAc dst-address=10.28.3.128/25 routing-table=main gateway=ether4 immediate-gw=ether4 distance=0 scope=10 target-scope=5 local-address=10.28.3.129%ether4
+      
+[INFO] Connectivitat des de mikrotik3
+          sent=3 received=3 packet-loss=0% min-rtt=494us avg-rtt=625us 
+[ OK ] mikrotik3 -> 10.28.0.225
+          sent=3 received=3 packet-loss=0% min-rtt=264us avg-rtt=445us 
+[ OK ] mikrotik3 -> 10.28.0.226
+          sent=3 received=3 packet-loss=0% min-rtt=133us avg-rtt=233us 
+[ OK ] mikrotik3 -> 10.28.0.230
+          sent=3 received=3 packet-loss=0% min-rtt=3ms553us avg-rtt=3ms770us 
+[ OK ] mikrotik3 -> 1.1.1.1
+      failure: resolve failed (:ping; line 1)
+[WARN] mikrotik3 -> mikrotik.com sense resposta (informatiu: el router no té DNS configurat)
+
+[ OK ] Totes les comprovacions han passat.
+[INFO] Evidència desada a: /home/dani/VirtualCorp-student/docs/evidencies/activitat-01/validacio-20261211-003105.txt

@@ -7,15 +7,19 @@
 #   1. Que existeixen mikrotik0..3 i que estan en execució.
 #   2. Que només mikrotik0 té una NIC en mode NAT i que la resta de NICs
 #      estan connectades a les xarxes internes previstes.
-#   3. Accés SSH amb la clau personal (sysadmin) a mikrotik0 (port 2200).
-#   4. Que la clau del professor (vcorp_auditor) està autoritzada a sysadmin.
-#   5. Ping des de mikrotik0 a la resta de routers, a una IP pública i a un domini.
-#   6. Rutes apreses per RIP a mikrotik0.
+#   3. Accés SSH amb la clau personal (sysadmin) a cada router.
+#   4. Que la clau del professor (vcorp_auditor.pub del repositori) està
+#      autoritzada a sysadmin a cada router (es compara l'empremta).
+#   5. Identitat i adreces IP de cada router segons el disseny.
+#   6. Ping des de cada router als altres tres i a una IP pública; prova
+#      també un nom de domini (informatiu si el router no té DNS).
+#   7. Rutes apreses per RIP.
+#
+# mikrotik1..3 no tenen NAT (requisit): s'hi arriba per SSH fent salt
+# (ProxyJump) a través de mikrotik0 (127.0.0.1:2200), que té
+# /ip ssh forwarding-enabled=local.
 #
 # La sortida es desa a docs/evidencies/activitat-01/ com a evidència real.
-# Els routers mikrotik1..3 no tenen NAT (requisit), de manera que des de
-# l'amfitrió només s'hi arriba a través de la consola de VirtualBox o, més
-# endavant, per la VPN (activitat 3).
 # =========================================================
 
 set -uo pipefail
@@ -24,7 +28,9 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/common.sh"
 
 DELEGACIO=28
+NET="10.${DELEGACIO}"
 MGMT_PORT=2200
+ROUTERS=(mikrotik0 mikrotik1 mikrotik2 mikrotik3)
 EVIDENCE_DIR="${PROJECT_ROOT}/docs/evidencies/activitat-01"
 EVIDENCE_FILE="${EVIDENCE_DIR}/validacio-$(date +%Y%m%d-%H%M%S).txt"
 
@@ -34,29 +40,44 @@ declare -A EXPECTED_NETS=(
     [mikrotik2]="rt1_2 rt1_2 rt2_3 pl1 pl2"
     [mikrotik3]="rt2_3 rt2_3 pl3 pl3_direccio"
 )
-ROUTER_IPS=(
-    "10.${DELEGACIO}.0.226"
-    "10.${DELEGACIO}.0.229"
-    "10.${DELEGACIO}.0.230"
-    "10.${DELEGACIO}.0.233"
-    "10.${DELEGACIO}.0.234"
-    "10.${DELEGACIO}.1.1"
-    "10.${DELEGACIO}.3.1"
+# Adreça per on s'administra cada router (127.0.0.1 per a mikrotik0,
+# adreça de l'enllaç amb el router anterior per a la resta).
+declare -A MGMT_IP=(
+    [mikrotik0]="127.0.0.1"
+    [mikrotik1]="${NET}.0.226"
+    [mikrotik2]="${NET}.0.230"
+    [mikrotik3]="${NET}.0.234"
 )
+declare -A EXPECTED_IPS=(
+    [mikrotik0]="${NET}.0.225/30 ${NET}.0.193/27 ${NET}.0.129/26"
+    [mikrotik1]="${NET}.0.226/30 ${NET}.0.229/30 ${NET}.0.1/25"
+    [mikrotik2]="${NET}.0.230/30 ${NET}.0.233/30 ${NET}.1.1/24 ${NET}.2.1/24"
+    [mikrotik3]="${NET}.0.234/30 ${NET}.3.1/25 ${NET}.3.129/25"
+)
+# Adreça de cada router a l'enllaç punt a punt (destinació dels pings).
+declare -A TRANSIT_IP=(
+    [mikrotik0]="${NET}.0.225"
+    [mikrotik1]="${NET}.0.226"
+    [mikrotik2]="${NET}.0.230"
+    [mikrotik3]="${NET}.0.234"
+)
+PUBLIC_IP=1.1.1.1
+PUBLIC_NAME=mikrotik.com
 
 FAILS=0
 pass() { log_ok "$*"; }
 fail() { log_err "$*"; FAILS=$((FAILS + 1)); }
 
 mkdir -p "$EVIDENCE_DIR"
-exec > >(tee "$EVIDENCE_FILE") 2>&1
+# Pantalla amb colors; fitxer d'evidència sense codis ANSI.
+exec > >(tee >(sed -u 's/\x1b\[[0-9;]*m//g' > "$EVIDENCE_FILE")) 2>&1
 
 log_info "Validació activitat 1 - delegació ${DELEGACIO} - $(date -Is)"
 
 # ---------------------------------------------------------
 # 1 i 2. Màquines virtuals i xarxes
 # ---------------------------------------------------------
-for vm in mikrotik0 mikrotik1 mikrotik2 mikrotik3; do
+for vm in "${ROUTERS[@]}"; do
     if ! info="$("$VBOXMANAGE_BIN" showvminfo "$vm" --machinereadable 2>/dev/null)"; then
         fail "$vm no existeix a VirtualBox"
         continue
@@ -87,66 +108,94 @@ for vm in mikrotik0 mikrotik1 mikrotik2 mikrotik3; do
 done
 
 # ---------------------------------------------------------
-# 3 a 6. Comprovacions dins de mikrotik0
+# 3 a 7. Comprovacions dins de cada router
 # ---------------------------------------------------------
+SSH_OPTS=(
+    -o BatchMode=yes
+    -o StrictHostKeyChecking=no
+    -o UserKnownHostsFile=/dev/null
+    -o LogLevel=ERROR
+    -o ConnectTimeout=10
+    -i "$SYSADMIN_PRIVATE_KEY_FILE"
+)
+JUMP_CMD="ssh ${SSH_OPTS[*]} -p ${MGMT_PORT} -W %h:%p ${SSH_USER}@127.0.0.1"
+
 ros() {
-    ssh -o BatchMode=yes \
-        -o StrictHostKeyChecking=no \
-        -o UserKnownHostsFile=/dev/null \
-        -o ConnectTimeout=10 \
-        -i "$SYSADMIN_PRIVATE_KEY_FILE" \
-        -p "$MGMT_PORT" \
-        "${SSH_USER}@127.0.0.1" "$@"
-}
-
-if ros "/system identity print" >/dev/null 2>&1; then
-    pass "SSH amb la clau personal (sysadmin) a mikrotik0"
-else
-    fail "No hi ha accés SSH amb $SYSADMIN_PRIVATE_KEY_FILE a mikrotik0:${MGMT_PORT}"
-    log_info "Resultat: $FAILS comprovacions fallides. Evidència: $EVIDENCE_FILE"
-    exit 1
-fi
-
-echo; log_info "Adreces IP de mikrotik0"
-ros "/ip address print"
-
-echo; log_info "Claus SSH autoritzades"
-keys="$(ros "/user ssh-keys print detail")"
-echo "$keys"
-grep -q "vcorp_auditor@virtualcorp" <<<"$keys" \
-    && pass "Clau del professor (vcorp_auditor) autoritzada a sysadmin" \
-    || fail "La clau del professor (vcorp_auditor) NO està autoritzada"
-grep -q "vcorp_sysadmin@virtualcorp" <<<"$keys" \
-    && pass "Clau personal (vcorp_sysadmin) autoritzada a sysadmin" \
-    || fail "La clau personal (vcorp_sysadmin) NO està autoritzada"
-
-echo; log_info "Rutes (RIP inclòs)"
-ros "/ip route print"
-
-ping_from_r0() {
-    local target="$1" out
-    out="$(ros "/ping $target count=3" 2>&1)"
-    echo "$out"
-    if grep -Eq 'received=[1-9]' <<<"$out"; then
-        pass "mikrotik0 -> $target"
+    local router="$1"; shift
+    if [[ "$router" == "mikrotik0" ]]; then
+        ssh "${SSH_OPTS[@]}" -p "$MGMT_PORT" "${SSH_USER}@127.0.0.1" "$@"
     else
-        fail "mikrotik0 -> $target sense resposta"
+        ssh "${SSH_OPTS[@]}" -o "ProxyCommand=${JUMP_CMD}" \
+            "${SSH_USER}@${MGMT_IP[$router]}" "$@"
     fi
 }
 
-echo; log_info "Connectivitat des de mikrotik0"
-for ip in "${ROUTER_IPS[@]}"; do
-    ping_from_r0 "$ip"
+# Empremta de la clau del professor tal com la mostra RouterOS (SHA256:...)
+AUDITOR_FP="$(ssh-keygen -lf "$AUDIT_PUB_KEY_FILE" | awk '{print $2}')"
+SYSADMIN_FP="$(ssh-keygen -lf "$SYSADMIN_PUB_KEY_FILE" | awk '{print $2}')"
+log_info "Empremta clau professor (vcorp_auditor.pub): $AUDITOR_FP"
+log_info "Empremta clau personal  (vcorp_sysadmin.pub): $SYSADMIN_FP"
+
+ping_check() {
+    local router="$1" target="$2" required="$3" out
+    out="$(ros "$router" "/ping $target count=3" 2>&1)"
+    echo "$out" | grep -E 'sent=|timeout|failure|invalid' | sed 's/^/      /'
+    if grep -Eq 'received=[1-9]' <<<"$out"; then
+        pass "$router -> $target"
+    elif [[ "$required" == "yes" ]]; then
+        fail "$router -> $target sense resposta"
+    else
+        log_warn "$router -> $target sense resposta (informatiu: el router no té DNS configurat)"
+    fi
+}
+
+for router in "${ROUTERS[@]}"; do
+    echo
+    log_info "================ $router (${MGMT_IP[$router]}) ================"
+
+    if ! identity="$(ros "$router" "/system identity print" 2>&1)"; then
+        fail "No hi ha accés SSH amb la clau personal a $router: $identity"
+        continue
+    fi
+    pass "SSH amb la clau personal (sysadmin) a $router"
+    grep -q "name: $router" <<<"$identity" \
+        && pass "$router: identitat '$router'" \
+        || fail "$router: identitat inesperada ($identity)"
+
+    addrs="$(ros "$router" "/ip address print terse")"
+    echo "$addrs" | sed 's/^/      /'
+    for ip in ${EXPECTED_IPS[$router]}; do
+        grep -q "address=${ip} " <<<"$addrs" \
+            && pass "$router té $ip" \
+            || fail "$router NO té $ip"
+    done
+
+    keys="$(ros "$router" "/user ssh-keys print terse")"
+    echo "$keys" | sed 's/^/      /'
+    grep -q "user=sysadmin.*fingerprint=${AUDITOR_FP}" <<<"$keys" \
+        && pass "$router: clau del professor autoritzada a sysadmin" \
+        || fail "$router: la clau del professor NO està autoritzada a sysadmin"
+    grep -q "user=sysadmin.*fingerprint=${SYSADMIN_FP}" <<<"$keys" \
+        && pass "$router: clau personal autoritzada a sysadmin" \
+        || fail "$router: la clau personal NO està autoritzada a sysadmin"
+
+    log_info "Rutes actives de $router"
+    ros "$router" "/ip route print terse where active" | sed 's/^/      /'
+
+    log_info "Connectivitat des de $router"
+    for other in "${ROUTERS[@]}"; do
+        [[ "$other" == "$router" ]] && continue
+        ping_check "$router" "${TRANSIT_IP[$other]}" yes
+    done
+    ping_check "$router" "$PUBLIC_IP" yes
+    ping_check "$router" "$PUBLIC_NAME" no
 done
-ping_from_r0 1.1.1.1
-ping_from_r0 mikrotik.com
 
 echo
 if [[ "$FAILS" -eq 0 ]]; then
-    log_ok "Totes les comprovacions automàtiques han passat."
+    log_ok "Totes les comprovacions han passat."
 else
     log_err "$FAILS comprovacions han fallat."
 fi
 log_info "Evidència desada a: $EVIDENCE_FILE"
-log_info "Pendent manual: ping des de mikrotik1..3 (consola VirtualBox) i accés amb la clau del professor."
 exit "$FAILS"
