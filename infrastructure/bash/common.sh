@@ -33,6 +33,10 @@ BOX_FILE="${ROUTEROS_BOX_FILE:-${ARTIFACTS_DIR}/${BOX_NAME}.box}"
 SSH_PORT=2222
 SSH_USER=sysadmin
 
+# Contrasenya de l'usuari sysadmin de RouterOS. No es versiona: s'ha de definir
+# a .env (ignorat per Git) o com a variable d'entorn. L'accés habitual és per clau.
+ROUTER_SYSADMIN_PASSWORD="${ROUTER_SYSADMIN_PASSWORD:-}"
+
 AUDIT_PRIVATE_KEY_FILE="${SSH_PRIVATE_KEY_DIR}/vcorp_auditor"
 AUDIT_PUB_KEY_FILE="${SSH_PUBLIC_KEY_DIR}/vcorp_auditor.pub"
 SYSADMIN_PRIVATE_KEY_FILE="${SSH_PRIVATE_KEY_DIR}/vcorp_sysadmin"
@@ -58,7 +62,13 @@ log_ok() {
 }
 
 log_err() {
-    echo -e "${RED}[ERROR]${NC} $*"
+    echo -e "${RED}[ERROR]${NC} $*" >&2
+}
+
+# Àlies: diversos scripts criden log_error, que abans no existia i fallava amb
+# "command not found" just quan calia mostrar un error.
+log_error() {
+    log_err "$@"
 }
 
 wait_ssh() {

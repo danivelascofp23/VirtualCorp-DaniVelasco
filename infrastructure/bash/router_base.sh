@@ -499,14 +499,19 @@ bootstrap_routeros() {
 
     log_info "Configurant usuari sysadmin"
 
+    if [[ -z "$ROUTER_SYSADMIN_PASSWORD" ]]; then
+        log_err "Cal definir ROUTER_SYSADMIN_PASSWORD a .env (no es versiona)."
+        return 1
+    fi
+
     ssh \
         -o StrictHostKeyChecking=no \
         -o UserKnownHostsFile=/dev/null \
         -p "$ssh_port" \
-        admin@127.0.0.1 <<'EOF'
+        admin@127.0.0.1 <<EOF
 
 /ip service enable ssh
-/user add name=sysadmin group=full password="Asdqwe!23" comment="sysadmin user" disabled=no
+/user add name=sysadmin group=full password="${ROUTER_SYSADMIN_PASSWORD}" comment="sysadmin user" disabled=no
 
 EOF
 
@@ -520,31 +525,39 @@ EOF
     # Instal·lar clau pública
     # -----------------------------------------------------
 
-    log_info "Injectant clau SSH de sysadmin"
+    # Claus autoritzades per a sysadmin: la personal (vcorp_sysadmin) i la
+    # del professor (vcorp_auditor), requisit obligatori de l'activitat 1.
+    local key_file key_remote
+    for key_file in "$SYSADMIN_PUB_KEY_FILE" "$AUDIT_PUB_KEY_FILE"; do
 
-    scp \
-        -o StrictHostKeyChecking=no \
-        -o UserKnownHostsFile=/dev/null \
-        -P "$ssh_port" \
-        "$SSH_PUBLIC_KEY_DIR/vcorp_sysadmin.pub" \
-        admin@127.0.0.1:sysadmin.pub \
-        || return 1
+        if [[ ! -f "$key_file" ]]; then
+            log_err "No es troba la clau pública '$key_file'."
+            return 1
+        fi
 
+        key_remote="$(basename "$key_file")"
 
-    ssh \
-        -o StrictHostKeyChecking=no \
-        -o UserKnownHostsFile=/dev/null \
-        -p "$ssh_port" \
-        admin@127.0.0.1 <<'EOF'
+        log_info "Autoritzant la clau $key_remote per a sysadmin"
 
-/user ssh-keys import user=sysadmin public-key-file=sysadmin.pub
+        scp \
+            -o StrictHostKeyChecking=no \
+            -o UserKnownHostsFile=/dev/null \
+            -P "$ssh_port" \
+            "$key_file" \
+            "admin@127.0.0.1:$key_remote" \
+            || return 1
 
-EOF
-
-    if [[ $? -ne 0 ]]; then
-        log_err "No s'ha pogut instal·lar la clau SSH."
-        return 1
-    fi
+        ssh \
+            -o StrictHostKeyChecking=no \
+            -o UserKnownHostsFile=/dev/null \
+            -p "$ssh_port" \
+            admin@127.0.0.1 \
+            "/user ssh-keys import user=sysadmin public-key-file=$key_remote" \
+            || {
+                log_err "No s'ha pogut importar la clau $key_remote."
+                return 1
+            }
+    done
 
     log_ok "Bootstrap de '$name' completat"
 }
