@@ -48,7 +48,7 @@ machines in VirtualBox.
 
 | File | Functionality |
 | --- | --- |
-| `create_ssh_keys.sh` | Generates auditor, sysadmin, and MikroTik-compatible SSH key pairs. Private keys stay in the local SSH directory; public keys are copied to `configs/ssh/`. |
+| `create_ssh_keys.sh` | Generates the personal sysadmin and MikroTik-compatible SSH key pairs. Private keys stay in the local SSH directory; public keys are copied to `configs/ssh/`. It never generates or overwrites the teacher's `vcorp_auditor.pub`. |
 | `create_mikrotik_box.sh` | Legacy template-packaging helper. It downloads a CHR image if needed, configures a temporary RouterOS VM, and packages it. The active router deployment workflow does not use this helper. |
 
 ### `automation/ansible/` and `infrastructure/terraform/`
@@ -59,7 +59,7 @@ Each directory currently contains only a `.gitkeep` placeholder. No Ansible play
 
 | File | Functionality |
 | --- | --- |
-| `vcorp_auditor.pub` | Public key for the auditor account. |
+| `vcorp_auditor.pub` | Teacher's public key (from the starter repository). Authorized for `sysadmin` on every router; do not replace it. |
 | `vcorp_mikrotik.pub` | Public key using the MikroTik-compatible key format. |
 | `vcorp_sysadmin.pub` | Public key for the sysadmin account and router bootstrap. |
 
@@ -71,12 +71,14 @@ Each directory currently contains only a `.gitkeep` placeholder. No Ansible play
 | `router_base.sh` | Provides functions to download the CHR image, create and configure router VMs and network interfaces, bootstrap RouterOS over SSH, and apply router configuration. |
 | `deploy_routers.sh` | Defines the four lab routers (`mikrotik0` through `mikrotik3`), their internal networks, IP addresses, gateways, and NAT settings, then creates them. |
 | `del_vbox_group.sh` | Deletes VirtualBox VMs in a selected group and its subgroups. It supports selecting the router group or the root group. |
+| `validate_routers.sh` | Activity 1 checks (`make validate-routers`): VM state, NIC/network mapping, SSH keys, pings from `mikrotik0`. Saves the output to `docs/evidencies/activitat-01/`. |
 
 ### `docs/`
 
 | File | Functionality |
 | --- | --- |
 | `components.md` | Describes the repository structure and the purpose of its main files. |
+| `activitat-01.md` | Delegation 28 addressing plan, design decisions, problems fixed and validation for activity 1. |
 | `statement.html` | Contains the assignment scenario, requirements, and project details. |
 
 ### `artifacts/images/chr/`

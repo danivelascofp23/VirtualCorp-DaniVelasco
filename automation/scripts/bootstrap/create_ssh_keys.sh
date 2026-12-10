@@ -22,9 +22,12 @@ usage() {
     cat <<EOF
 VirtualCorp SSH Key Generator
 
-Genera les claus SSH del laboratori VirtualCorp:
-  - vcorp_auditor
-  - sysadmin
+Genera les claus SSH personals del laboratori VirtualCorp:
+  - vcorp_sysadmin
+  - vcorp_mikrotik
+
+La clau del professor (configs/ssh/vcorp_auditor.pub) NO es genera:
+es proporciona amb el repositori inicial i no s'ha de substituir.
 
 Opcions:
   -f    Força regeneració (esborra claus existents)
@@ -209,7 +212,7 @@ mkdir -p "${PUBLIC_KEY_DIR}"
 
 check_repo_for_private_keys
 
-generate_key "vcorp_auditor"
+# vcorp_auditor.pub és la clau pública del professor: no es genera ni se sobreescriu.
 generate_key "vcorp_sysadmin"
 generate_mikrotik_key
 
@@ -224,7 +227,6 @@ VirtualCorp SSH Keys generadas correctamente
 ==================================================
 
 Claves privadas (LOCAL):
-  ${PRIVATE_KEY_DIR}/vcorp_auditor
   ${PRIVATE_KEY_DIR}/vcorp_sysadmin
   ${PRIVATE_KEY_DIR}/vcorp_mikrotik
 
@@ -236,7 +238,7 @@ Claves públicas (REPO):
 Reglas de seguridad:
   - No subir nunca claves privadas a GitHub.
   - sysadmin: clave de administración del laboratorio.
-  - vcorp_auditor: clave de auditoría.
+  - vcorp_auditor.pub: clave pública del profesor (no se genera).
   - vcorp_mikrotik: clave específica para MikroTik.
 
 ==================================================
