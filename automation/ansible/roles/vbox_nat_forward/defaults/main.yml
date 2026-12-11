@@ -1,0 +1,11 @@
+---
+# Regla de reenviament de ports d'una NIC NAT de VirtualBox
+vboxmanage_bin: VBoxManage
+nat_vm: ""
+nat_nic: 1
+nat_rule_name: ""
+nat_proto: udp
+nat_host_ip: 127.0.0.1
+nat_host_port: 0
+nat_guest_ip: ""
+nat_guest_port: 0

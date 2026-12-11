@@ -1,0 +1,44 @@
+---
+# Objectes RouterOS que gestiona el rol. Cada objecte té:
+#   path:  menú de RouterOS
+#   ident: propietat que l'identifica (nom o comentari amb el prefix vcorp-wg)
+#   props: valors desitjats; si no coincideixen, l'objecte es corregeix
+#   fix:   "set" (es modifica; per a la interfície, per no perdre'n la clau
+#          privada) o "replace" (s'esborra i es torna a crear)
+#   place: regla de tallafoc; es col·loca davant de les regles que no són
+#          d'aquest rol (i les d'acceptació, davant de les de descart)
+_c: "{{ wg_comment_prefix }}"
+
+wg_server_interface:
+  path: /interface wireguard
+  ident: 'name={{ wg_interface }}'
+  props: 'listen-port={{ wg_listen_port }} mtu={{ wg_mtu }} comment="{{ _c }}: servidor VPN d''administracio"'
+  desc: 'interfície {{ wg_interface }}'
+  fix: set
+
+wg_server_ip:
+  path: /ip address
+  ident: 'comment="{{ _c }}: adreca del servidor al tunel"'
+  props: 'address={{ wg_server_address }} interface={{ wg_interface }}'
+  desc: 'adreça {{ wg_server_address }}'
+  fix: replace
+
+wg_firewall_rules:
+  - desc: 'input - WireGuard des de la NAT (ether1)'
+    ident: 'comment="{{ _c }}: accepta WireGuard"'
+    props: 'chain=input action=accept protocol=udp dst-port={{ wg_listen_port }} in-interface=ether1'
+  - desc: 'input - ICMP des del túnel'
+    ident: 'comment="{{ _c }}: accepta ICMP del tunel"'
+    props: 'chain=input action=accept protocol=icmp in-interface={{ wg_interface }}'
+  - desc: 'input - SSH des del túnel'
+    ident: 'comment="{{ _c }}: accepta SSH del tunel"'
+    props: 'chain=input action=accept protocol=tcp dst-port=22 in-interface={{ wg_interface }}'
+  - desc: 'input - la resta del túnel es descarta'
+    ident: 'comment="{{ _c }}: descarta la resta del tunel (input)"'
+    props: 'chain=input action=drop in-interface={{ wg_interface }}'
+  - desc: 'forward - túnel cap als segments autoritzats'
+    ident: 'comment="{{ _c }}: accepta cap als segments autoritzats"'
+    props: 'chain=forward action=accept in-interface={{ wg_interface }} dst-address-list={{ wg_address_list }}'
+  - desc: 'forward - la resta del túnel es descarta'
+    ident: 'comment="{{ _c }}: descarta la resta del tunel (forward)"'
+    props: 'chain=forward action=drop in-interface={{ wg_interface }}'

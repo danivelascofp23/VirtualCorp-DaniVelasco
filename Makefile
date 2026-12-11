@@ -12,9 +12,11 @@ export DEBIAN_SYSADMIN_PASSWORD PVE_ROOT_PASSWORD
 
 BASH_DIR := $(PROJECT_ROOT)/infrastructure/bash
 BOOTSTRAP_DIR := $(PROJECT_ROOT)/automation/scripts/bootstrap
+ANSIBLE_DIR := $(PROJECT_ROOT)/automation/ansible
 
 .PHONY: help deploy-routers delete-routers reset-routers reset_routers validate-routers ssh-keys routeros-box \
-	create_templates deploy_equipment validate-equipment delete-equipment delete-templates
+	create_templates deploy_equipment validate-equipment delete-equipment delete-templates \
+	start-routers stop-routers configure-wireguard
 
 help:
 	@printf '%s\n' \
@@ -31,7 +33,13 @@ help:
 	  '  deploy_equipment    Deploy servers, printers, desktops (linked clones) and pve01 (Proxmox VE)' \
 	  '  validate-equipment  Check templates, clones, networks, SSH keys and pve01' \
 	  '  delete-equipment    Delete the deployed equipment VMs (keeps routers and templates)' \
-	  '  delete-templates    Delete the Debian templates (delete the equipment first)'
+	  '  delete-templates    Delete the Debian templates (delete the equipment first)' \
+	  '' \
+	  'Activitat 3 (Ansible, from automation/ansible):' \
+	  '  start-routers       Start the four routers (idempotent)' \
+	  '  stop-routers        Stop the four routers with ACPI (idempotent)' \
+	  '  configure-wireguard Configure the WireGuard VPN on mikrotik0 and the client file' \
+	  '  Client test: sudo automation/ansible/tests/test_vpn_client.sh'
 
 deploy-routers:
 	"$(BASH_DIR)/deploy_routers.sh"
@@ -71,3 +79,14 @@ delete-equipment:
 
 delete-templates:
 	"$(BASH_DIR)/delete_equipment.sh" --templates
+
+# --- Activitat 3 ---------------------------------------------------------------
+
+start-routers:
+	cd "$(ANSIBLE_DIR)" && ansible-playbook playbooks/start_routers.yml
+
+stop-routers:
+	cd "$(ANSIBLE_DIR)" && ansible-playbook playbooks/stop_routers.yml
+
+configure-wireguard:
+	cd "$(ANSIBLE_DIR)" && ansible-playbook playbooks/configure_wireguard.yml

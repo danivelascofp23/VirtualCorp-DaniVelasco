@@ -109,4 +109,28 @@ make validate-equipment    # checks and evidence in docs/evidencies/activitat-02
 
 `make delete-equipment` deletes the equipment VMs and `make delete-templates` the templates (delete the equipment first: linked clones depend on them). Routers are never touched.
 
-This repository belongs to delegation 28 (`10.28.0.0/16`). See [docs/activitat-01.md](docs/activitat-01.md) for the addressing plan, decisions and validation of activity 1, [docs/activitat-02.md](docs/activitat-02.md) for activity 2 and [docs/disseny-xarxa-delegacio28.pdf](docs/disseny-xarxa-delegacio28.pdf) for the network design.
+### 6. Ansible and WireGuard VPN (activity 3)
+
+Install `ansible` (with the `community.routeros` and `ansible.netcommon` collections: `ansible-galaxy collection install ansible.netcommon community.routeros` if your package lacks them), `python3-paramiko` and `wireguard-tools`. Run Ansible from `automation/ansible` (or use the Makefile targets):
+
+```bash
+make start-routers          # ansible-playbook playbooks/start_routers.yml
+make stop-routers           # ansible-playbook playbooks/stop_routers.yml
+make configure-wireguard    # ansible-playbook playbooks/configure_wireguard.yml
+sudo automation/ansible/tests/test_vpn_client.sh   # client test (needs root for wg-quick)
+```
+
+VPN addressing (variables in `automation/ansible/inventories/group_vars/all/wireguard.yml`):
+
+| Item | Value |
+| --- | --- |
+| Tunnel network | `10.28.10.0/24` (mikrotik0 `10.28.10.1`, client `admin01` `10.28.10.2`) |
+| Server | `mikrotik0`, interface `wg-vcorp`, UDP port `51820` |
+| Endpoint | `127.0.0.1:51820`, VirtualBox NAT UDP forward to mikrotik0 (local client only) |
+| AllowedIPs (split tunnel) | `10.28.10.0/24`, `10.28.0.128/26` (privada), `10.28.0.192/27` (DMZ), `10.28.0.224/28` (router links) |
+| Firewall (mikrotik0) | input: UDP 51820 from ether1, ICMP and SSH from the tunnel, drop the rest from the tunnel; forward: tunnel to the authorized list only, drop the rest |
+| Return routes | RIP (`redistribute=connected`) announces `10.28.10.0/24` to mikrotik1-3; no NAT |
+
+The client private key and configuration file are generated in `artifacts/vpn/` (mode 0600, ignored by Git): import it and bring the tunnel up with `sudo install -m 600 artifacts/vpn/vcorp-admin01.conf /etc/wireguard/` and `sudo wg-quick up vcorp-admin01` (Ubuntu's AppArmor profile only lets `wg-quick` read `/etc/wireguard`). Never commit them.
+
+This repository belongs to delegation 28 (`10.28.0.0/16`). See [docs/activitat-01.md](docs/activitat-01.md) for the addressing plan, decisions and validation of activity 1, [docs/activitat-02.md](docs/activitat-02.md) for activity 2, [docs/activitat-03.md](docs/activitat-03.md) for activity 3 and [docs/disseny-xarxa-delegacio28.pdf](docs/disseny-xarxa-delegacio28.pdf) for the network design.

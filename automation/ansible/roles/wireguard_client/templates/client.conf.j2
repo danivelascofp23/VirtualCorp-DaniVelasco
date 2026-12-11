@@ -1,0 +1,17 @@
+# VirtualCorp - client WireGuard "{{ item.name }}" (generat per Ansible).
+# Conté una clau privada: no el compartiu ni el pugeu a Git.
+# Importació i activació (AppArmor només deixa llegir /etc/wireguard a wg-quick):
+#   sudo install -m 600 {{ wg_client_dir }}/vcorp-{{ item.name }}.conf /etc/wireguard/
+#   sudo wg-quick up vcorp-{{ item.name }}
+[Interface]
+PrivateKey = {{ lookup('ansible.builtin.file', wg_client_dir ~ '/' ~ item.name ~ '.key') }}
+Address = {{ item.address }}
+# MTU fix: amb l'endpoint a 127.0.0.1, wg-quick el calcularia a partir de lo (65536)
+MTU = {{ wg_mtu }}
+
+[Peer]
+PublicKey = {{ wg_server_public_key }}
+Endpoint = {{ wg_endpoint }}
+# Túnel dividit: només el túnel i els segments autoritzats de VirtualCorp
+AllowedIPs = {{ ([wg_network] + (wg_allowed_networks | map(attribute='prefix') | list)) | join(', ') }}
+PersistentKeepalive = {{ wg_persistent_keepalive }}

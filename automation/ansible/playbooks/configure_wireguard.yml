@@ -1,0 +1,43 @@
+---
+# VPN WireGuard d'administració: mikrotik0 (servidor) + fitxers de client.
+# Ordre: claus dels clients -> reenviament UDP de VirtualBox -> servidor a
+# mikrotik0 -> fitxers de configuració dels clients.
+- name: Preparar les claus dels clients i el reenviament UDP (node de control)
+  hosts: localhost
+  gather_facts: false
+  tasks:
+    - name: Generar o llegir les claus dels clients
+      ansible.builtin.include_role:
+        name: wireguard_client
+        tasks_from: keys.yml
+
+    - name: Reenviar el port UDP de WireGuard cap a mikrotik0
+      ansible.builtin.include_role:
+        name: vbox_nat_forward
+      vars:
+        nat_vm: "{{ wg_vbox_vm }}"
+        nat_nic: "{{ wg_vbox_nat_nic }}"
+        nat_rule_name: "{{ wg_vbox_rule_name }}"
+        nat_proto: udp
+        nat_host_ip: "{{ wg_forward_host_ip }}"
+        nat_host_port: "{{ wg_forward_host_port }}"
+        nat_guest_port: "{{ wg_listen_port }}"
+
+- name: Configurar el servidor WireGuard
+  hosts: "{{ wg_server_host | default('mikrotik0') }}"
+  gather_facts: false
+  vars:
+    wg_client_public_keys: "{{ hostvars['localhost']['wg_client_public_keys'] }}"
+  roles:
+    - wireguard_server
+
+- name: Generar els fitxers de configuració dels clients
+  hosts: localhost
+  gather_facts: false
+  vars:
+    wg_server_public_key: "{{ hostvars[wg_server_host]['wg_server_public_key'] }}"
+  tasks:
+    - name: Escriure els fitxers dels clients
+      ansible.builtin.include_role:
+        name: wireguard_client
+        tasks_from: config.yml

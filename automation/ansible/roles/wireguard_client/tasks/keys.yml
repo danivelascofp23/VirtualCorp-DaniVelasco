@@ -1,0 +1,60 @@
+---
+# Claus dels clients: es generen al node de control (wg genkey / wg pubkey) i
+# només surt d'aquí la clau pública, que es registra al peer del servidor.
+- name: Comprovar els noms dels clients (nom de la interfície de wg-quick)
+  ansible.builtin.assert:
+    that:
+      - ('vcorp-' ~ item.name) | length <= 15
+      - item.name is match('^[a-z0-9-]+$')
+    fail_msg: "Nom de client no vàlid: {{ item.name }}"
+  loop: "{{ wg_clients }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Crear el directori local de la VPN (fora de Git)
+  ansible.builtin.file:
+    path: "{{ wg_client_dir }}"
+    state: directory
+    mode: "0700"
+
+- name: Generar la clau privada de cada client si no existeix
+  ansible.builtin.shell: umask 077 && wg genkey > "{{ wg_client_dir }}/{{ item.name }}.key"
+  args:
+    creates: "{{ wg_client_dir }}/{{ item.name }}.key"
+  loop: "{{ wg_clients }}"
+  loop_control:
+    label: "{{ item.name }}"
+  no_log: true
+
+- name: Assegurar els permisos de les claus privades
+  ansible.builtin.file:
+    path: "{{ wg_client_dir }}/{{ item.name }}.key"
+    mode: "0600"
+  loop: "{{ wg_clients }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Derivar la clau pública de cada client
+  ansible.builtin.shell: wg pubkey < "{{ wg_client_dir }}/{{ item.name }}.key"
+  register: wg_client_pubkey_cmd
+  changed_when: false
+  loop: "{{ wg_clients }}"
+  loop_control:
+    label: "{{ item.name }}"
+  no_log: true
+
+- name: Desar les claus públiques dels clients
+  ansible.builtin.set_fact:
+    wg_client_public_keys: >-
+      {{ dict(wg_client_pubkey_cmd.results | map(attribute='item.name')
+              | zip(wg_client_pubkey_cmd.results | map(attribute='stdout'))) }}
+
+- name: Comprovar que les claus públiques són vàlides
+  ansible.builtin.assert:
+    that:
+      - item.value is match('^[A-Za-z0-9+/]{42,43}=$')
+    fail_msg: "Clau pública no vàlida per a {{ item.key }}"
+    quiet: true
+  loop: "{{ wg_client_public_keys | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"

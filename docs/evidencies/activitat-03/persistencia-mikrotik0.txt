@@ -1,0 +1,15 @@
+== Reinici de mikrotik0 amb els playbooks (2026-12-11 21:52:16)
+localhost                  : ok=5    changed=1    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+localhost                  : ok=4    changed=1    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0   
+== Reenviaments de VirtualBox després de l'aturada
+Forwarding(0)="ssh,tcp,127.0.0.1,2200,,22"
+Forwarding(1)="wireguard,udp,127.0.0.1,51820,,51820"
+== Configuració WireGuard després del reinici
+                   uptime: 18s                        
+      name="wg-vcorp" mtu=1420 listen-port=51820 
+0 wg-vcorp  pHfjV/8odrlN4DAG8dDh04v1i1tn3WFBbXZB89uHyF8=  0  10.28.10.2/32
+0 10.28.10.1/24  10.28.10.0  wg-vcorp   main
+6
+== Playbook després del reinici
+localhost                  : ok=15   changed=0    unreachable=0    failed=0    skipped=2    rescued=0    ignored=0   
+mikrotik0                  : ok=64   changed=0    unreachable=0    failed=0    skipped=25   rescued=0    ignored=0   

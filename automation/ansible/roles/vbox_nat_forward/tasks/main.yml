@@ -1,0 +1,46 @@
+---
+- name: Comprovar els paràmetres del reenviament
+  ansible.builtin.assert:
+    that:
+      - nat_vm | length > 0
+      - nat_rule_name | length > 0
+      - nat_proto in ['udp', 'tcp']
+      - nat_host_port | int > 0
+      - nat_guest_port | int > 0
+    fail_msg: "Cal indicar nat_vm, nat_rule_name, nat_proto, nat_host_port i nat_guest_port."
+
+- name: Consultar la configuració de {{ nat_vm }}
+  ansible.builtin.command:
+    argv: ["{{ vboxmanage_bin }}", showvminfo, "{{ nat_vm }}", --machinereadable]
+  register: nat_vm_info
+  changed_when: false
+
+- name: Calcular l'estat actual i el desitjat de la regla '{{ nat_rule_name }}'
+  ansible.builtin.set_fact:
+    nat_rule_wanted: "{{ [nat_rule_name, nat_proto, nat_host_ip, nat_host_port, nat_guest_ip, nat_guest_port] | join(',') }}"
+    nat_rule_current: >-
+      {{ nat_vm_info.stdout_lines
+         | select('match', '^Forwarding\(\d+\)="' ~ (nat_rule_name | regex_escape) ~ ',')
+         | map('regex_replace', '^Forwarding\(\d+\)="(.*)"$', '\1')
+         | first | default('') }}
+    nat_vm_running: "{{ 'VMState=\"running\"' in nat_vm_info.stdout }}"
+
+# Amb la VM engegada es fa servir "controlvm natpfN"; aturada, "modifyvm --natpfN".
+# Tots dos canvis es desen a la configuració de la VM (persisteixen).
+- name: Esborrar la regla '{{ nat_rule_name }}' si té uns altres valors
+  ansible.builtin.command:
+    argv: >-
+      {{ [vboxmanage_bin, 'controlvm', nat_vm, 'natpf' ~ nat_nic, 'delete', nat_rule_name]
+         if nat_vm_running | bool else
+         [vboxmanage_bin, 'modifyvm', nat_vm, '--natpf' ~ nat_nic, 'delete', nat_rule_name] }}
+  when: nat_rule_current | length > 0 and nat_rule_current != nat_rule_wanted
+  changed_when: true
+
+- name: Crear el reenviament {{ nat_proto }} {{ nat_host_ip }}:{{ nat_host_port }} -> {{ nat_vm }}:{{ nat_guest_port }}
+  ansible.builtin.command:
+    argv: >-
+      {{ [vboxmanage_bin, 'controlvm', nat_vm, 'natpf' ~ nat_nic, nat_rule_wanted]
+         if nat_vm_running | bool else
+         [vboxmanage_bin, 'modifyvm', nat_vm, '--natpf' ~ nat_nic, nat_rule_wanted] }}
+  when: nat_rule_current != nat_rule_wanted
+  changed_when: true

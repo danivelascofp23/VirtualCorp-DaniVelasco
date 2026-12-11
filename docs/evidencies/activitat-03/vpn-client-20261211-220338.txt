@@ -1,0 +1,165 @@
+Prova del client WireGuard 'admin01' - 2026-12-11 22:03:38
+Fitxer: artifacts/vpn/vcorp-admin01.conf (no versionat)
+Importat a /etc/wireguard/vcorp-admin01.conf (root, 0600)
+
+=== 1. Activació i handshake ===
+  $ wg-quick up vcorp-admin01
+          | [#] ip link add dev vcorp-admin01 type wireguard
+          | [#] wg setconf vcorp-admin01 /dev/fd/63
+          | [#] ip -4 address add 10.28.10.2/32 dev vcorp-admin01
+          | [#] ip link set mtu 1420 up dev vcorp-admin01
+          | [#] ip -4 route add 10.28.0.224/28 dev vcorp-admin01
+          | [#] ip -4 route add 10.28.0.192/27 dev vcorp-admin01
+          | [#] ip -4 route add 10.28.0.128/26 dev vcorp-admin01
+          | [#] ip -4 route add 10.28.10.0/24 dev vcorp-admin01
+  [OK]    wg-quick up vcorp-admin01
+  [OK]    handshake amb mikrotik0 (via 127.0.0.1:51820 -> NAT de VirtualBox)
+  Estat al client (wg show):
+    interface: vcorp-admin01
+      public key: pHfjV/8odrlN4DAG8dDh04v1i1tn3WFBbXZB89uHyF8=
+      private key: (hidden)
+      listening port: 52514
+    
+    peer: P3X/qKeCwfIIb4xty0QY8NGxs4qV48KNgZQVk+3oUWU=
+      endpoint: 127.0.0.1:51820
+      allowed ips: 10.28.10.0/24, 10.28.0.128/26, 10.28.0.192/27, 10.28.0.224/28
+      latest handshake: Now
+      transfer: 220 B received, 308 B sent
+      persistent keepalive: every 25 seconds
+  Estat del peer a RouterOS:
+     0    ;;; vcorp-wg: client admin01
+          endpoint-address="" endpoint-port=0 current-endpoint-address=10.0.2.2 
+          current-endpoint-port=52514 allowed-address=10.28.10.2/32 
+          client-endpoint="" client-allowed-address="" rx=308 tx=220 
+          last-handshake=0s 
+
+=== 2. Túnel dividit: rutes del client ===
+  Rutes per vcorp-admin01:
+    10.28.0.128/26 scope link 
+    10.28.0.192/27 scope link 
+    10.28.0.224/28 scope link 
+    10.28.10.0/24 scope link 
+  [OK]    Internet (1.1.1.1) surt directament, no pel túnel
+  [OK]    ping a Internet (1.1.1.1) sense passar per la VPN
+          | PING 1.1.1.1 (1.1.1.1) 56(84) bytes of data.
+          | 64 bytes from 1.1.1.1: icmp_seq=1 ttl=57 time=2.96 ms
+          | 64 bytes from 1.1.1.1: icmp_seq=2 ttl=57 time=3.15 ms
+          | 
+          | --- 1.1.1.1 ping statistics ---
+          | 2 packets transmitted, 2 received, 0% packet loss, time 1002ms
+
+=== 3. Accés als segments autoritzats ===
+  [OK]    ping a mikrotik0 pel túnel (10.28.10.1)
+          | PING 10.28.10.1 (10.28.10.1) 56(84) bytes of data.
+          | 64 bytes from 10.28.10.1: icmp_seq=1 ttl=64 time=0.262 ms
+          | 64 bytes from 10.28.10.1: icmp_seq=2 ttl=64 time=0.185 ms
+          | 
+          | --- 10.28.10.1 ping statistics ---
+          | 2 packets transmitted, 2 received, 0% packet loss, time 1006ms
+  [OK]    ping a mikrotik0 (privada) (10.28.0.129)
+          | PING 10.28.0.129 (10.28.0.129) 56(84) bytes of data.
+          | 64 bytes from 10.28.0.129: icmp_seq=1 ttl=64 time=0.173 ms
+          | 64 bytes from 10.28.0.129: icmp_seq=2 ttl=64 time=0.246 ms
+          | 
+          | --- 10.28.0.129 ping statistics ---
+          | 2 packets transmitted, 2 received, 0% packet loss, time 1017ms
+  [OK]    ping a pve01 (privada) (10.28.0.133)
+          | PING 10.28.0.133 (10.28.0.133) 56(84) bytes of data.
+          | 64 bytes from 10.28.0.133: icmp_seq=1 ttl=63 time=0.333 ms
+          | 64 bytes from 10.28.0.133: icmp_seq=2 ttl=63 time=0.367 ms
+          | 
+          | --- 10.28.0.133 ping statistics ---
+          | 2 packets transmitted, 2 received, 0% packet loss, time 1018ms
+  [OK]    ping a mikrotik0 (dmz) (10.28.0.193)
+          | PING 10.28.0.193 (10.28.0.193) 56(84) bytes of data.
+          | 64 bytes from 10.28.0.193: icmp_seq=1 ttl=64 time=0.256 ms
+          | 64 bytes from 10.28.0.193: icmp_seq=2 ttl=64 time=0.242 ms
+          | 
+          | --- 10.28.0.193 ping statistics ---
+          | 2 packets transmitted, 2 received, 0% packet loss, time 1017ms
+  [OK]    ping a mikrotik1 (enllaç rt0_1) (10.28.0.226)
+          | PING 10.28.0.226 (10.28.0.226) 56(84) bytes of data.
+          | 64 bytes from 10.28.0.226: icmp_seq=1 ttl=63 time=0.598 ms
+          | 64 bytes from 10.28.0.226: icmp_seq=2 ttl=63 time=0.521 ms
+          | 
+          | --- 10.28.0.226 ping statistics ---
+          | 2 packets transmitted, 2 received, 0% packet loss, time 1017ms
+  [OK]    ping a mikrotik2 (enllaç rt1_2) (10.28.0.230)
+          | PING 10.28.0.230 (10.28.0.230) 56(84) bytes of data.
+          | 64 bytes from 10.28.0.230: icmp_seq=1 ttl=62 time=0.529 ms
+          | 64 bytes from 10.28.0.230: icmp_seq=2 ttl=62 time=0.655 ms
+          | 
+          | --- 10.28.0.230 ping statistics ---
+          | 2 packets transmitted, 2 received, 0% packet loss, time 1017ms
+  [OK]    ping a mikrotik3 (enllaç rt2_3) (10.28.0.234)
+          | PING 10.28.0.234 (10.28.0.234) 56(84) bytes of data.
+          | 64 bytes from 10.28.0.234: icmp_seq=1 ttl=61 time=0.924 ms
+          | 64 bytes from 10.28.0.234: icmp_seq=2 ttl=61 time=0.835 ms
+          | 
+          | --- 10.28.0.234 ping statistics ---
+          | 2 packets transmitted, 2 received, 0% packet loss, time 1019ms
+  [OK]    SSH directe a pve01 com a root (sense saltar per mikrotik0)
+          | pve01.danivelascofp23.lan
+  [OK]    SSH directe a mikrotik3 (10.28.0.234) pel túnel
+          | mikrotik3
+
+=== 4. Segments NO autoritzats ===
+  [OK]    10.28.0.0/25 no és a AllowedIPs: 10.28.0.1 no va pel túnel
+  [OK]    10.28.3.128/25 no és a AllowedIPs: 10.28.3.129 no va pel túnel
+  Simulació d'un client manipulat que afegeix aquests segments al túnel:
+  [OK]    ping a mikrotik1 (pl0) (10.28.0.1) pel túnel: el tallafoc de mikrotik0 el descarta
+          | PING 10.28.0.1 (10.28.0.1) 56(84) bytes of data.
+          | 
+          | --- 10.28.0.1 ping statistics ---
+          | 2 packets transmitted, 0 received, 100% packet loss, time 1017ms
+  [OK]    ping a mikrotik3 (pl3_direccio) (10.28.3.129) pel túnel: el tallafoc de mikrotik0 el descarta
+          | PING 10.28.3.129 (10.28.3.129) 56(84) bytes of data.
+          | 
+          | --- 10.28.3.129 ping statistics ---
+          | 2 packets transmitted, 0 received, 100% packet loss, time 1064ms
+  [OK]    la regla 'descarta la resta del tunel (forward)' ha comptat els paquets (0 -> 4)
+  [OK]    port 8291 (Winbox) de mikrotik0 des del túnel: descartat a input
+
+=== 5. Desactivació i reactivació ===
+  [OK]    wg-quick down vcorp-admin01
+  [OK]    sense túnel, pve01 (10.28.0.133) no és accessible directament
+          | PING 10.28.0.133 (10.28.0.133) 56(84) bytes of data.
+          | 
+          | --- 10.28.0.133 ping statistics ---
+          | 2 packets transmitted, 0 received, 100% packet loss, time 1049ms
+  [OK]    wg-quick up vcorp-admin01 (reactivació)
+          | [#] ip link add dev vcorp-admin01 type wireguard
+          | [#] wg setconf vcorp-admin01 /dev/fd/63
+          | [#] ip -4 address add 10.28.10.2/32 dev vcorp-admin01
+          | [#] ip link set mtu 1420 up dev vcorp-admin01
+          | [#] ip -4 route add 10.28.0.224/28 dev vcorp-admin01
+          | [#] ip -4 route add 10.28.0.192/27 dev vcorp-admin01
+  [OK]    nou handshake
+  [OK]    ping a pve01 (10.28.0.133) després de reactivar
+          | PING 10.28.0.133 (10.28.0.133) 56(84) bytes of data.
+          | 64 bytes from 10.28.0.133: icmp_seq=1 ttl=63 time=0.432 ms
+          | 64 bytes from 10.28.0.133: icmp_seq=2 ttl=63 time=0.450 ms
+          | 
+          | --- 10.28.0.133 ping statistics ---
+          | 2 packets transmitted, 2 received, 0% packet loss, time 1012ms
+
+=== 6. Regles de tallafoc de mikrotik0 (comptadors) ===
+    Columns: CHAIN, ACTION, BYTES, PACKETS
+    # CHAIN    ACTION   BYTES  PACKETS
+    ;;; vcorp-wg: accepta WireGuard
+    0 input    accept  16 108       73
+    ;;; vcorp-wg: accepta ICMP del tunel
+    1 input    accept     672        8
+    ;;; vcorp-wg: accepta SSH del tunel
+    2 input    accept       0        0
+    ;;; vcorp-wg: accepta cap als segments autoritzats
+    3 forward  accept   9 636       53
+    ;;; vcorp-wg: descarta la resta del tunel (input)
+    4 input    drop       240        4
+    ;;; vcorp-wg: descarta la resta del tunel (forward)
+    5 forward  drop       336        4
+    
+
+Túnel desactivat en acabar.
+RESULTAT: 24 comprovacions correctes, cap error.
+Evidència: docs/evidencies/activitat-03/vpn-client-20261211-220338.txt

@@ -1,0 +1,17 @@
+---
+- name: Comprovar que es coneix la clau pública del servidor
+  ansible.builtin.assert:
+    that:
+      - wg_server_public_key is defined
+      - wg_server_public_key is match('^[A-Za-z0-9+/]{42,43}=$')
+    fail_msg: "No s'ha pogut llegir la clau pública de {{ wg_server_host }}."
+
+- name: Escriure el fitxer de configuració de cada client (0600, fora de Git)
+  ansible.builtin.template:
+    src: client.conf.j2
+    dest: "{{ wg_client_dir }}/vcorp-{{ item.name }}.conf"
+    mode: "0600"
+  loop: "{{ wg_clients }}"
+  loop_control:
+    label: "vcorp-{{ item.name }}.conf"
+  no_log: true

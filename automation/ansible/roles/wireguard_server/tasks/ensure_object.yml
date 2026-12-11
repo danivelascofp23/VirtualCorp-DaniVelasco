@@ -1,0 +1,51 @@
+---
+# Assegura un objecte RouterOS (obj: path, ident, props, desc, fix, place).
+# 1. Compta els objectes que ja coincideixen del tot i els que tenen la
+#    mateixa identitat.  2. Només crea o corregeix si cal (idempotent).
+# A "find where", RouterOS només compara bé adreces, ports, protocols i
+# interfícies si el valor va entre cometes: s'hi afegeixen les que falten.
+- name: "Preparar la cerca: {{ obj.desc }}"
+  ansible.builtin.set_fact:
+    ros_find_ident: "{{ obj.ident | regex_replace('(^|\\s)([a-z-]+)=([^\"\\s]\\S*)', '\\1\\2=\"\\3\"') }}"
+    ros_find_props: "{{ obj.props | regex_replace('(^|\\s)([a-z-]+)=([^\"\\s]\\S*)', '\\1\\2=\"\\3\"') }}"
+
+- name: "Comprovar: {{ obj.desc }}"
+  community.routeros.command:
+    commands:
+      - >-
+        :put ("match=" . [:len [{{ obj.path }} find where {{ ros_find_ident }} {{ ros_find_props }}]]
+        . " ident=" . [:len [{{ obj.path }} find where {{ ros_find_ident }}]])
+  register: ros_check
+  changed_when: false
+
+- name: "Analitzar: {{ obj.desc }}"
+  ansible.builtin.set_fact:
+    ros_match: "{{ ros_check.stdout[0] | regex_search('match=(\\d+)', '\\1') | first | int }}"
+    ros_ident: "{{ ros_check.stdout[0] | regex_search('ident=(\\d+)', '\\1') | first | int }}"
+
+- name: "Ordres de creació: {{ obj.desc }}"
+  ansible.builtin.set_fact:
+    ros_add: >-
+      {{ ('{:local f [' ~ obj.path ~ ' find where dynamic=no and '
+          ~ ('(!(comment~"^' ~ wg_comment_prefix ~ '") or comment~"^' ~ wg_comment_prefix ~ ': descarta")'
+             if obj.props is search('action=accept') else '!(comment~"^' ~ wg_comment_prefix ~ '")')
+          ~ ']; :if ([:len $f] > 0) do={' ~ obj.path ~ ' add ' ~ obj.ident ~ ' ' ~ obj.props
+          ~ ' place-before=[:pick $f 0]} else={' ~ obj.path ~ ' add ' ~ obj.ident ~ ' ' ~ obj.props ~ '}}')
+         if obj.place | default(false) else
+         (obj.path ~ ' add ' ~ obj.ident ~ ' ' ~ obj.props) }}
+
+- name: "Crear: {{ obj.desc }}"
+  community.routeros.command:
+    commands:
+      - "{{ ros_add }}"
+  when: ros_ident | int == 0
+  changed_when: true
+
+- name: "Corregir: {{ obj.desc }}"
+  community.routeros.command:
+    commands: >-
+      {{ [obj.path ~ ' set [find where ' ~ ros_find_ident ~ '] ' ~ obj.props]
+         if obj.fix | default('replace') == 'set' else
+         [obj.path ~ ' remove [find where ' ~ ros_find_ident ~ ']', ros_add] }}
+  when: ros_ident | int > 0 and ros_match | int != 1
+  changed_when: true

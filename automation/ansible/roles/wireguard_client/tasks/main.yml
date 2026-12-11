@@ -1,0 +1,6 @@
+---
+- name: Claus dels clients
+  ansible.builtin.include_tasks: keys.yml
+
+- name: Fitxers de configuració dels clients
+  ansible.builtin.include_tasks: config.yml

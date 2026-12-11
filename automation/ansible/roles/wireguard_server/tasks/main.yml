@@ -1,0 +1,84 @@
+---
+# Servidor WireGuard a mikrotik0 amb community.routeros.command (network_cli).
+- name: Comprovar que es coneixen les claus públiques dels clients
+  ansible.builtin.assert:
+    that:
+      - wg_client_public_keys is defined
+      - wg_clients | map(attribute='name') | difference(wg_client_public_keys.keys() | list) | length == 0
+    fail_msg: "Executeu abans el rol wireguard_client (claus dels clients)."
+
+- name: Interfície WireGuard (RouterOS en genera la clau privada)
+  ansible.builtin.include_tasks: ensure_object.yml
+  vars:
+    obj: "{{ wg_server_interface }}"
+
+- name: Adreça del servidor al túnel
+  ansible.builtin.include_tasks: ensure_object.yml
+  vars:
+    obj: "{{ wg_server_ip }}"
+
+- name: Peers (un per client, amb la seva clau pública i la seva adreça)
+  ansible.builtin.include_tasks: ensure_object.yml
+  vars:
+    obj:
+      path: /interface wireguard peers
+      ident: 'comment="{{ wg_comment_prefix }}: client {{ client.name }}"'
+      props: >-
+        interface={{ wg_interface }} public-key="{{ wg_client_public_keys[client.name] }}"
+        allowed-address={{ client.address }}
+      desc: 'peer {{ client.name }} ({{ client.address }})'
+      fix: replace
+  loop: "{{ wg_clients }}"
+  loop_control:
+    loop_var: client
+    label: "{{ client.name }}"
+
+- name: Llista d'adreces dels segments autoritzats
+  ansible.builtin.include_tasks: ensure_object.yml
+  vars:
+    obj:
+      path: /ip firewall address-list
+      ident: 'list={{ wg_address_list }} address={{ net.prefix }}'
+      props: 'comment="{{ wg_comment_prefix }}: {{ net.name | regex_replace(''ç'', ''c'') | regex_replace(''[àá]'', ''a'') | regex_replace(''[èé]'', ''e'') | regex_replace(''[íï]'', ''i'') | regex_replace(''[òó]'', ''o'') | regex_replace(''[úü]'', ''u'') | regex_replace(''[^A-Za-z0-9 ,()_.-]'', '''') }}"'
+      desc: 'segment autoritzat {{ net.prefix }}'
+      fix: replace
+  loop: "{{ wg_allowed_networks }}"
+  loop_control:
+    loop_var: net
+    label: "{{ net.prefix }}"
+
+- name: Consultar els segments de la llista {{ wg_address_list }}
+  community.routeros.command:
+    commands:
+      - ':foreach i in=[/ip firewall address-list find where list="{{ wg_address_list }}"] do={:put ("addr=" . [/ip firewall address-list get $i address])}'
+  register: ros_list
+  changed_when: false
+
+- name: Treure de la llista els segments que ja no estan autoritzats
+  community.routeros.command:
+    commands:
+      - /ip firewall address-list remove [find where list="{{ wg_address_list }}" address="{{ item }}"]
+  loop: >-
+    {{ ros_list.stdout[0].splitlines() | select('match', '^addr=') | map('regex_replace', '^addr=', '')
+       | map('trim') | difference(wg_allowed_networks | map(attribute='prefix') | list) }}
+  changed_when: true
+
+- name: Regles de tallafoc (input i forward)
+  ansible.builtin.include_tasks: ensure_object.yml
+  vars:
+    obj: "{{ rule | combine({'path': '/ip firewall filter', 'fix': 'replace', 'place': true}) }}"
+  loop: "{{ wg_firewall_rules }}"
+  loop_control:
+    loop_var: rule
+    label: "{{ rule.desc }}"
+
+- name: Llegir la clau pública del servidor (la privada no surt del router)
+  community.routeros.command:
+    commands:
+      - ':put [/interface wireguard get [find where name="{{ wg_interface }}"] public-key]'
+  register: ros_pubkey
+  changed_when: false
+
+- name: Desar la clau pública del servidor
+  ansible.builtin.set_fact:
+    wg_server_public_key: "{{ ros_pubkey.stdout[0] | trim }}"

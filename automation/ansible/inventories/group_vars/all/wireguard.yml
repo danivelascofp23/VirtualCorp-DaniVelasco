@@ -1,0 +1,59 @@
+---
+# =============================================================================
+# VPN WireGuard de VirtualCorp (delegació 28): valors NO secrets
+# =============================================================================
+# Les claus privades no són aquí: la del servidor la genera RouterOS i no surt
+# mai del router; les dels clients es generen al node de control, dins de
+# artifacts/vpn/ (ignorat per Git, permisos 700/600).
+
+# --- Servidor: mikrotik0 (router de vora, únic amb NAT de VirtualBox) --------
+wg_server_host: mikrotik0
+wg_interface: wg-vcorp
+wg_listen_port: 51820                # port UDP d'escolta a mikrotik0
+wg_mtu: 1420
+
+# Rang del túnel: 10.28.10.0/24. No coincideix amb cap xarxa de la delegació
+# (10.28.0.0/25 ... 10.28.3.128/25) ni amb la xarxa NAT de VirtualBox
+# (10.0.2.0/24) ni amb la xarxa des d'on es connecta el client.
+wg_network: 10.28.10.0/24
+wg_server_address: 10.28.10.1/24     # adreça de mikrotik0 al túnel
+
+# --- Clients: una adreça diferent per a cada un --------------------------------
+wg_clients:
+  - name: admin01
+    address: 10.28.10.2/32
+
+# --- Segments autoritzats (túnel dividit) ---------------------------------------
+# Accés administratiu: servidors del CPD, DMZ i enllaços entre routers.
+# Les plantes (pl0-pl3) i direcció (pl3_direccio) NO hi són: el tallafoc de
+# mikrotik0 descarta el trànsit del túnel cap a qualsevol altre destí.
+wg_allowed_networks:
+  - prefix: 10.28.0.128/26
+    name: privada (pve01, dbsrv, infosrv)
+  - prefix: 10.28.0.192/27
+    name: dmz (websrv)
+  - prefix: 10.28.0.224/28
+    name: enllaços entre routers (rt0_1, rt1_2, rt2_3)
+
+# --- Reenviament UDP de VirtualBox (node de control -> mikrotik0) ---------------
+# El client és al mateix ordinador: el reenviament només escolta a 127.0.0.1.
+# Per a un client d'un altre equip caldria una adreça accessible del node de
+# control (i obrir-la al seu tallafoc).
+wg_vbox_vm: mikrotik0
+wg_vbox_nat_nic: 1                   # NIC NAT de mikrotik0 (ether1)
+wg_vbox_rule_name: wireguard
+wg_forward_host_ip: 127.0.0.1
+wg_forward_host_port: 51820
+
+# Endpoint que fa servir el client. Valor del laboratori local: si s'usa una
+# adreça pública personal, no s'ha de versionar.
+wg_endpoint: "{{ wg_forward_host_ip }}:{{ wg_forward_host_port }}"
+wg_persistent_keepalive: 25
+
+# --- Node de control ---------------------------------------------------------------
+# Directori local (ignorat per Git) per a les claus i fitxers dels clients
+wg_client_dir: "{{ playbook_dir | dirname | dirname | dirname }}/artifacts/vpn"
+
+# Prefix dels comentaris dels objectes RouterOS que gestiona Ansible
+wg_comment_prefix: vcorp-wg
+wg_address_list: vcorp-wg-allowed
