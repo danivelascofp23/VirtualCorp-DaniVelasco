@@ -8,11 +8,13 @@ export PROJECT_ROOT ARTIFACTS_DIR CONFIGS_DIR SSH_PUBLIC_KEY_DIR SSH_PRIVATE_KEY
 export ROUTEROS_VERSION ROUTEROS_VDI_FILENAME ROUTEROS_VDI_PATH ROUTEROS_BOX_NAME ROUTEROS_BOX_FILE
 export VBOX_ROOT_GROUP VM_ROUTERS_GROUP VM_TEMPLATES_GROUP VBOXMANAGE_BIN
 export ROUTER_SYSADMIN_PASSWORD
+export DEBIAN_SYSADMIN_PASSWORD PVE_ROOT_PASSWORD
 
 BASH_DIR := $(PROJECT_ROOT)/infrastructure/bash
 BOOTSTRAP_DIR := $(PROJECT_ROOT)/automation/scripts/bootstrap
 
-.PHONY: help deploy-routers delete-routers reset-routers reset_routers validate-routers ssh-keys routeros-box
+.PHONY: help deploy-routers delete-routers reset-routers reset_routers validate-routers ssh-keys routeros-box \
+	create_templates deploy_equipment validate-equipment delete-equipment delete-templates
 
 help:
 	@printf '%s\n' \
@@ -22,7 +24,14 @@ help:
 	  '  reset-routers   Delete and redeploy the router VMs' \
 	  '  validate-routers Check VMs, NICs, SSH keys and connectivity' \
 	  '  ssh-keys        Generate the project SSH keys' \
-	  '  routeros-box    Build the RouterOS Vagrant box'
+	  '  routeros-box    Build the RouterOS Vagrant box' \
+	  '' \
+	  'Activitat 2:' \
+	  '  create_templates    Create the Debian server and desktop templates (unattended)' \
+	  '  deploy_equipment    Deploy servers, printers, desktops (linked clones) and pve01 (Proxmox VE)' \
+	  '  validate-equipment  Check templates, clones, networks, SSH keys and pve01' \
+	  '  delete-equipment    Delete the deployed equipment VMs (keeps routers and templates)' \
+	  '  delete-templates    Delete the Debian templates (delete the equipment first)'
 
 deploy-routers:
 	"$(BASH_DIR)/deploy_routers.sh"
@@ -45,3 +54,20 @@ ssh-keys:
 
 routeros-box:
 	"$(BOOTSTRAP_DIR)/create_mikrotik_box.sh"
+
+# --- Activitat 2 ---------------------------------------------------------------
+
+create_templates:
+	"$(BASH_DIR)/create_templates.sh"
+
+deploy_equipment:
+	"$(BASH_DIR)/deploy_equipment.sh"
+
+validate-equipment:
+	"$(BASH_DIR)/validate_equipment.sh"
+
+delete-equipment:
+	"$(BASH_DIR)/delete_equipment.sh" --equipment
+
+delete-templates:
+	"$(BASH_DIR)/delete_equipment.sh" --templates

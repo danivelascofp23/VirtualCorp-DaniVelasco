@@ -1,0 +1,28 @@
+# Template Debian Desktop: equips d'usuari de les plantes, consergeria i expositors.
+# Un paquet per línia. Escriptori LXQt mínim i el navegador Falkon.
+# Sense Firefox, sense suites ofimàtiques. S'instal·la sense paquets recomanats.
+
+# Base comuna amb el template server
+openssh-server
+sudo
+# Components de sistema que Debian instal·la com a recomanats i que calen:
+# dbus i libpam-systemd (systemd-logind: sessions, apagada ACPI), NTP
+dbus
+libpam-systemd
+systemd-timesyncd
+python3
+ca-certificates
+curl
+
+# Servidor gràfic
+xorg
+# Escriptori LXQt (paquet mínim, no el metapaquet complet "lxqt")
+lxqt-core
+dbus-user-session
+breeze-icon-theme
+qterminal
+# Gestor d'inici de sessió recomanat per LXQt
+sddm
+# Navegador
+falkon
+fonts-dejavu-core

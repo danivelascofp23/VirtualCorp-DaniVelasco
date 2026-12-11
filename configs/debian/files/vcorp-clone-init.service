@@ -1,0 +1,15 @@
+[Unit]
+Description=VirtualCorp: personalitza el clon (nom de maquina i claus SSH de host)
+DefaultDependencies=no
+After=local-fs.target
+Before=network-pre.target ssh.service systemd-hostnamed.service
+Wants=network-pre.target
+ConditionPathExists=/sys/class/dmi/id
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/vcorp-clone-init
+
+[Install]
+WantedBy=multi-user.target

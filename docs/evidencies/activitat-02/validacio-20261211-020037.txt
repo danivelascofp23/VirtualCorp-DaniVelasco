@@ -1,0 +1,78 @@
+[INFO] Validació de l'activitat 2 - delegació 28 (2026-12-11 02:00:37)
+
+[INFO] === Templates Debian ===
+[ OK ] tpl-debian13-server: instantània 'base' per als clons enllaçats
+[ OK ] tpl-debian13-server: sense interfície NAT (nic1=null)
+[ OK ] tpl-debian13-server: informe de construcció correcte (template-tpl-debian13-server.txt)
+[ OK ] tpl-debian13-desktop: instantània 'base' per als clons enllaçats
+[ OK ] tpl-debian13-desktop: sense interfície NAT (nic1=null)
+[ OK ] tpl-debian13-desktop: informe de construcció correcte (template-tpl-debian13-desktop.txt)
+
+[INFO] === Equips del pla d'adreçament ===
+[ OK ] pve01      proxmox  privada       10.28.0.133/26  08:00:27:1c:0a:85  <- ISO Proxmox VE
+[ OK ] dbsrv      server   privada       10.28.0.134/26  08:00:27:1c:0a:86  <- tpl-debian13-server
+[ OK ] infosrv    server   privada       10.28.0.135/26  08:00:27:1c:0a:87  <- tpl-debian13-server
+[ OK ] websrv     server   dmz           10.28.0.197/27  08:00:27:1c:0b:c5  <- tpl-debian13-server
+[ OK ] printer0   server   pl0           10.28.0.65/25   08:00:27:1c:00:41  <- tpl-debian13-server
+[ OK ] printer1   server   pl1           10.28.1.65/24   08:00:27:1c:01:41  <- tpl-debian13-server
+[ OK ] printer2   server   pl2           10.28.2.65/24   08:00:27:1c:02:41  <- tpl-debian13-server
+[ OK ] printer3   server   pl3           10.28.3.65/25   08:00:27:1c:03:41  <- tpl-debian13-server
+[ OK ] conserge1  desktop  pl0           10.28.0.10/25   08:00:27:1c:00:0a  <- tpl-debian13-desktop
+[ OK ] conserge2  desktop  pl0           10.28.0.11/25   08:00:27:1c:00:0b  <- tpl-debian13-desktop
+[ OK ] expo1      desktop  pl0           10.28.0.33/25   08:00:27:1c:00:21  <- tpl-debian13-desktop
+[ OK ] expo2      desktop  pl0           10.28.0.34/25   08:00:27:1c:00:22  <- tpl-debian13-desktop
+[ OK ] expo3      desktop  pl0           10.28.0.35/25   08:00:27:1c:00:23  <- tpl-debian13-desktop
+[ OK ] expo4      desktop  pl0           10.28.0.36/25   08:00:27:1c:00:24  <- tpl-debian13-desktop
+[ OK ] pc-pl1-01  desktop  pl1           dhcp            08:00:27:1c:01:f1  <- tpl-debian13-desktop
+[ OK ] pc-pl2-01  desktop  pl2           dhcp            08:00:27:1c:02:f1  <- tpl-debian13-desktop
+[ OK ] pc-pl3-01  desktop  pl3           dhcp            08:00:27:1c:03:f1  <- tpl-debian13-desktop
+[ OK ] director1  desktop  pl3_direccio  10.28.3.130/25  08:00:27:1c:04:82  <- tpl-debian13-desktop
+[ OK ] director2  desktop  pl3_direccio  10.28.3.131/25  08:00:27:1c:04:83  <- tpl-debian13-desktop
+[ OK ] director3  desktop  pl3_direccio  10.28.3.132/25  08:00:27:1c:04:84  <- tpl-debian13-desktop
+
+[INFO] === Xarxes: només router0 (mikrotik0) amb NAT ===
+[ OK ] Només mikrotik0(nic1=nat) té sortida a l'exterior; la resta, només xarxes internes.
+
+[INFO] === pve01 (Proxmox VE) ===
+[ OK ] pve01: accés SSH com a root amb la clau personal (saltant per mikrotik0)
+    hostname=pve01.danivelascofp23.lan
+    pveversion=pve-manager/9.2.2/b9984c6d90a4bd80 (running kernel: 7.0.2-6-pve)
+    addr=10.28.0.133/26
+    gateway=10.28.0.129
+    rootfs=ext4
+    storages=local(dir) local-lvm(lvmthin) 
+    cpuflags=svm 
+    kvmdev=yes
+    kvmmods=kvm_amd kvm 
+    kvmtest=124 qemu-system-x86_64: terminating on signal 15 from pid 5523 (timeout) 
+    rootkeys=SHA256:l4PBUaqvAae9BinLB1rAZ4xd+dEG+9AQNton9AzfICg SHA256:ag6fiOGmcZZD7aThIAostXjTpau33ijyGkUXSGNrac4 SHA256:OIjeZvvJr2l+1zOHxsqAwCWC0ECPjXWE/WC0Q/ZqsOg 
+[ OK ] nom: pve01.danivelascofp23.lan
+[ OK ] adreça estàtica: 10.28.0.133/26 (vmbr0)
+[ OK ] passarel·la: 10.28.0.129
+[ OK ] pve-manager/9.2.2/b9984c6d90a4bd80 (running kernel: 7.0.2-6-pve)
+[ OK ] sistema de fitxers arrel: ext4 (sense ZFS)
+[ OK ] emmagatzematge: local(dir) local-lvm(lvmthin) 
+[ OK ] la CPU virtual exposa: svm 
+[ OK ] /dev/kvm disponible; mòduls: kvm_amd kvm 
+[ OK ] KVM funcional: QEMU arrenca una VM amb -accel kvm
+[ OK ] clau del professor autoritzada a root (SHA256:l4PBUaqvAae9BinLB1rAZ4xd+dEG+9AQNton9AzfICg)
+[ OK ] clau personal autoritzada a root (SHA256:ag6fiOGmcZZD7aThIAostXjTpau33ijyGkUXSGNrac4)
+[ OK ] ping de pve01 a mikrotik0 (10.28.0.129)
+[ OK ] ping de pve01 a mikrotik1 (10.28.0.226)
+[ OK ] ping de pve01 a mikrotik2 (10.28.0.230)
+[ OK ] ping de pve01 a mikrotik3 (10.28.0.234)
+[ OK ] ping de pve01 a Internet (1.1.1.1)
+
+[INFO] === Accés SSH a un clon (dbsrv) amb la clau personal ===
+    hostname=dbsrv
+    template=tpl-debian13-server
+    keys=SHA256:l4PBUaqvAae9BinLB1rAZ4xd+dEG+9AQNton9AzfICg SHA256:ag6fiOGmcZZD7aThIAostXjTpau33ijyGkUXSGNrac4 
+    dhcp=iface enp0s3 inet dhcp
+    machineid=3e2bc5c7378041ed8fff8a8b3c9ff525
+    sudo=ok
+[ OK ] dbsrv: SSH com a sysadmin amb la clau personal (via mikrotik0 -> pve01 -> fe80::6e46:9eac:8116:1c92)
+[ OK ] dbsrv: nom de màquina propi (heretat del template i personalitzat)
+[ OK ] dbsrv: clau del professor autoritzada
+[ OK ] dbsrv: interfície configurada per DHCP
+
+[ OK ] RESULTAT: totes les comprovacions són correctes.

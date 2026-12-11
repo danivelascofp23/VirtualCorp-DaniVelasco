@@ -1,0 +1,38 @@
+# VirtualCorp - Delegació 28 (10.28.0.0/16) - Pla d'adreçament i inventari d'equips
+#
+# Font única per a deploy_equipment.sh i validate_equipment.sh (i, més endavant,
+# per a les reserves DHCP de Kea i els registres DNS).
+#
+# Columnes (separades per tabulador):
+#   hostname  Nom de la VM a VirtualBox i nom de màquina del sistema.
+#   source    server | desktop (clon enllaçat del template) | proxmox (instal·lació pròpia).
+#   group     Grup de VirtualBox.
+#   network   Xarxa interna de VirtualBox (cap equip té NAT; només router0/mikrotik0).
+#   ipv4      Adreça prevista. Totes les màquines fan DHCP: és la reserva que farà Kea.
+#             pve01 és l'única amb adreça estàtica. "dhcp" = pool dinàmic de la LAN.
+#   mac       MAC fixa de la NIC 1: 08:00:27 (VirtualBox) : 1c (delegació 28) :
+#             segment (00-04 plantes, 0a privada, 0b dmz) : darrer octet de la IP
+#             en hexadecimal (f1, f2... per als equips del pool dinàmic).
+#   cpus, memory_mb  Recursos de la VM.
+#   role      Funció de l'equip.
+hostname	source	group	network	ipv4	mac	cpus	memory_mb	role
+pve01	proxmox	/VirtualCorp/Servers	privada	10.28.0.133/26	08:00:27:1c:0a:85	4	8192	Node Proxmox VE (hipervisor del CPD)
+dbsrv	server	/VirtualCorp/Servers	privada	10.28.0.134/26	08:00:27:1c:0a:86	1	1024	Servidor de bases de dades
+infosrv	server	/VirtualCorp/Servers	privada	10.28.0.135/26	08:00:27:1c:0a:87	1	1024	Servidor documental i d'arxius
+websrv	server	/VirtualCorp/Servers	dmz	10.28.0.197/27	08:00:27:1c:0b:c5	1	1024	Servidor web públic (DMZ)
+printer0	server	/VirtualCorp/Printers	pl0	10.28.0.65/25	08:00:27:1c:00:41	1	512	Servidor d'impressió planta 0
+printer1	server	/VirtualCorp/Printers	pl1	10.28.1.65/24	08:00:27:1c:01:41	1	512	Servidor d'impressió planta 1
+printer2	server	/VirtualCorp/Printers	pl2	10.28.2.65/24	08:00:27:1c:02:41	1	512	Servidor d'impressió planta 2
+printer3	server	/VirtualCorp/Printers	pl3	10.28.3.65/25	08:00:27:1c:03:41	1	512	Servidor d'impressió planta 3
+conserge1	desktop	/VirtualCorp/Desktops	pl0	10.28.0.10/25	08:00:27:1c:00:0a	2	1536	Equip de consergeria
+conserge2	desktop	/VirtualCorp/Desktops	pl0	10.28.0.11/25	08:00:27:1c:00:0b	2	1536	Equip de consergeria
+expo1	desktop	/VirtualCorp/Desktops	pl0	10.28.0.33/25	08:00:27:1c:00:21	2	1536	Expositor
+expo2	desktop	/VirtualCorp/Desktops	pl0	10.28.0.34/25	08:00:27:1c:00:22	2	1536	Expositor
+expo3	desktop	/VirtualCorp/Desktops	pl0	10.28.0.35/25	08:00:27:1c:00:23	2	1536	Expositor
+expo4	desktop	/VirtualCorp/Desktops	pl0	10.28.0.36/25	08:00:27:1c:00:24	2	1536	Expositor
+pc-pl1-01	desktop	/VirtualCorp/Desktops	pl1	dhcp	08:00:27:1c:01:f1	2	1536	Equip de desenvolupament planta 1
+pc-pl2-01	desktop	/VirtualCorp/Desktops	pl2	dhcp	08:00:27:1c:02:f1	2	1536	Equip de desenvolupament planta 2
+pc-pl3-01	desktop	/VirtualCorp/Desktops	pl3	dhcp	08:00:27:1c:03:f1	2	1536	Equip de departaments planta 3
+director1	desktop	/VirtualCorp/Desktops	pl3_direccio	10.28.3.130/25	08:00:27:1c:04:82	2	1536	Equip de direcció
+director2	desktop	/VirtualCorp/Desktops	pl3_direccio	10.28.3.131/25	08:00:27:1c:04:83	2	1536	Equip de direcció
+director3	desktop	/VirtualCorp/Desktops	pl3_direccio	10.28.3.132/25	08:00:27:1c:04:84	2	1536	Equip de direcció

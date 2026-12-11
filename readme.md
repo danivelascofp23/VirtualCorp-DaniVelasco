@@ -8,7 +8,7 @@ Read the [full project statement](docs/statement.html) for the scenario, require
 
 ### 1. Install prerequisites
 
-Install GNU Make, VirtualBox with `VBoxManage`, `curl`, `unzip`, and the OpenSSH client. Make sure hardware virtualization is enabled on the host.
+Install GNU Make, VirtualBox with `VBoxManage`, `curl`, `unzip`, `xorriso`, `openssl`, and the OpenSSH client. Make sure hardware virtualization is enabled on the host.
 
 ### 2. Adapt the environment
 
@@ -64,6 +64,12 @@ make validate-routers
 It checks VM state, NIC/network mapping, IP addresses, both authorized SSH keys, and pings from every router to the other three, to a public IP and to a domain name. Only `mikrotik0` has a NAT interface, so the internal routers are reached by jumping through it (`mikrotik0` has `/ip ssh forwarding-enabled=local`). Add this to `~/.ssh/config` and connect with `ssh vcorp-mikrotik1`:
 
 ```text
+# Proxmox VE node (activity 2): before "Host vcorp-*", because the first User wins.
+Host vcorp-pve01
+    HostName 10.28.0.133
+    User root
+    ProxyJump vcorp-mikrotik0
+
 Host vcorp-*
     User sysadmin
     IdentityFile ~/.ssh/vcorp_sysadmin
@@ -86,6 +92,21 @@ Host vcorp-mikrotik2
     HostName 10.28.0.230
 Host vcorp-mikrotik3
     HostName 10.28.0.234
+
 ```
 
-This repository belongs to delegation 28 (`10.28.0.0/16`). See [docs/activitat-01.md](docs/activitat-01.md) for the addressing plan, decisions and validation of activity 1.
+`vcorp-pve01` reaches the Proxmox VE node (activity 2); its web interface is at `https://10.28.0.133:8006` (for example through `ssh -L 8006:10.28.0.133:8006 vcorp-mikrotik0`).
+
+### 5. Templates and equipment (activity 2)
+
+Set `DEBIAN_SYSADMIN_PASSWORD` and `PVE_ROOT_PASSWORD` in `.env` (console passwords, never committed; SSH access uses keys only). The host also needs `xorriso`, `openssl` and `curl`. The ISO versions are pinned in `configs/versions.conf` and the equipment is defined in `configs/address-plan.tsv`.
+
+```bash
+make create_templates      # Debian 13 server and desktop templates, unattended (preseed)
+make deploy_equipment      # linked clones of the templates + pve01 (Proxmox VE, unattended)
+make validate-equipment    # checks and evidence in docs/evidencies/activitat-02/
+```
+
+`make delete-equipment` deletes the equipment VMs and `make delete-templates` the templates (delete the equipment first: linked clones depend on them). Routers are never touched.
+
+This repository belongs to delegation 28 (`10.28.0.0/16`). See [docs/activitat-01.md](docs/activitat-01.md) for the addressing plan, decisions and validation of activity 1, [docs/activitat-02.md](docs/activitat-02.md) for activity 2 and [docs/disseny-xarxa-delegacio28.pdf](docs/disseny-xarxa-delegacio28.pdf) for the network design.

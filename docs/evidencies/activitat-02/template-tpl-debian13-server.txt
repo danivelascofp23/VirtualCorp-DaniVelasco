@@ -1,0 +1,74 @@
+# Informe del template tpl-debian13-server (2026-12-11 01:06:15)
+# Generat per create_templates.sh en entrar per SSH amb la clau personal (sysadmin).
+
+## Template
+TEMPLATE=tpl-debian13-server
+KIND=server
+DEBIAN_ISO=debian-13.7.0-amd64-netinst.iso
+DOMAIN=danivelascofp23.lan
+DELEGATION=28
+BUILT=2026-12-11T00:02:25Z
+Debian: 13.8   Nucli: 6.12.121+deb13-amd64
+Nom de màquina: tpl-debian13-server
+
+## Usuari sysadmin i sudo
+uid=1000(sysadmin) gid=1000(sysadmin) grupos=1000(sysadmin),4(adm),27(sudo),100(users)
+  [OK]    existeix l'usuari sysadmin
+  [OK]    sudo sense contrasenya
+  [OK]    root sense contrasenya (compte bloquejat)
+
+## Claus SSH autoritzades a sysadmin
+256 SHA256:l4PBUaqvAae9BinLB1rAZ4xd+dEG+9AQNton9AzfICg vcorp_auditor@virtualcorp (ED25519)
+256 SHA256:ag6fiOGmcZZD7aThIAostXjTpau33ijyGkUXSGNrac4 vcorp_sysadmin@virtualcorp (ED25519)
+  [OK]    clau del professor (vcorp_auditor)
+  [OK]    clau personal de l'alumne
+permitrootlogin no
+pubkeyauthentication yes
+passwordauthentication no
+
+## Xarxa: configuració per DHCP
+source /etc/network/interfaces.d/*
+auto lo
+iface lo inet loopback
+allow-hotplug enp0s3
+iface enp0s3 inet dhcp
+iface enp0s3 inet6 auto
+  [OK]    interfície principal en mode DHCP
+enp0s3           UP             10.0.2.15/24 
+
+## Preparació per a la clonació
+  [OK]    vcorp-clone-init.service: enabled
+  [OK]    serial-getty@ttyS0.service: enabled
+  [OK]    ssh.service: enabled
+console=ttyS0,115200n8 console=tty0 
+  [OK]    vcorp-clone-init s'executa a l'arrencada
+
+## Paquets
+Paquets instal·lats: 227
+  [OK]    instal·lat: openssh-server (1:10.0p1-7+deb13u4)
+  [OK]    instal·lat: sudo (1.9.16p2-3+deb13u5)
+  [OK]    instal·lat: python3 (3.13.5-1)
+  [OK]    instal·lat: ca-certificates (20250419+deb13u1)
+  [OK]    no instal·lat: firefox-esr
+  [OK]    no instal·lat: firefox
+  [OK]    no instal·lat: chromium
+  [OK]    no instal·lat: libreoffice-core
+  [OK]    no instal·lat: libreoffice-common
+  [OK]    no instal·lat: thunderbird
+  [OK]    no instal·lat: popularity-contest
+  [OK]    no instal·lat: xserver-xorg-core
+  [OK]    no instal·lat: xwayland
+  [OK]    no instal·lat: lxqt-core
+  [OK]    no instal·lat: sddm
+  [OK]    no instal·lat: gdm3
+  [OK]    no instal·lat: lightdm
+
+## Arrencada
+Objectiu per defecte: multi-user.target
+  [OK]    arrenca sense entorn gràfic
+  [OK]    cap servei en error
+
+## Disc
+/dev/sda1         19G   964M   17G   6% /
+
+RESULTAT: template 'server' correcte

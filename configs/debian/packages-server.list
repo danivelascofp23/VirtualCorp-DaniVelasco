@@ -1,0 +1,17 @@
+# Template Debian Server: servidors del CPD, de la DMZ i impressores.
+# Un paquet per línia. Sense entorn gràfic ni serveis que no calguin.
+# S'instal·la sense paquets recomanats.
+
+# Administració remota
+openssh-server
+sudo
+# Components de sistema que Debian instal·la com a recomanats i que calen:
+# dbus i libpam-systemd (systemd-logind: sessions, apagada ACPI), NTP
+dbus
+libpam-systemd
+systemd-timesyncd
+# Necessari perquè Ansible pugui administrar l'equip (activitat 3)
+python3
+# Certificats i descàrregues HTTPS per a l'administració
+ca-certificates
+curl

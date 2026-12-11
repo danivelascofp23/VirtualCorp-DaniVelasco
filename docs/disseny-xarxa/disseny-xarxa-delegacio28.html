@@ -1,0 +1,316 @@
+<!DOCTYPE html><html lang="ca"><head><meta charset="utf-8">
+<title>Disseny de xarxa · VirtualCorp delegació 28</title><style>
+    @page { size: A4 landscape; margin: 14mm 12mm; }
+    body { font-family: 'DejaVu Sans', Arial, sans-serif; font-size: 9.5pt; color: #212121; }
+    h1 { font-size: 20pt; margin: 0 0 4px; color: #0d47a1; }
+    h2 { font-size: 13pt; color: #0d47a1; border-bottom: 2px solid #0d47a1; padding-bottom: 3px; margin-top: 18px; }
+    .sub { color: #455a64; font-size: 10.5pt; margin: 2px 0; }
+    table { border-collapse: collapse; width: 100%; margin: 8px 0; }
+    th { background: #0d47a1; color: #fff; text-align: left; padding: 4px 6px; font-size: 8.5pt; }
+    td { border-bottom: 1px solid #cfd8dc; padding: 3px 6px; font-size: 8.5pt; vertical-align: top; }
+    tr:nth-child(even) td { background: #f5f7f9; }
+    .page { page-break-before: always; }
+    .note { color: #455a64; font-size: 8.5pt; }
+    svg { width: 100%; height: auto; }
+    .cover { border-left: 6px solid #0d47a1; padding-left: 14px; margin-bottom: 10px; }
+    </style></head><body>
+<div class="cover">
+<h1>VirtualCorp · Delegació 28 (danivelascofp23)</h1>
+<p class="sub"><b>Disseny lògic i físic de la xarxa</b> · revisió 2 (activitat 2: templates i desplegament de la infraestructura)</p>
+<p class="sub">Rang assignat: <b>10.28.0.0/16</b> · Dominis: <b>danivelascofp23.lan</b> (intern), <b>danivelascofp23.com</b> (DMZ) · Data: 11/12/2026</p>
+<p class="sub">Disseny original: Dani Velasco i Diego Laurin (octubre 2026) · Revisió: Dani Velasco</p>
+</div>
+<p>Aquest document actualitza el projecte de xarxa de la delegació 28 elaborat al mòdul de Serveis de xarxa i Internet
+per reflectir la infraestructura que es desplega a VirtualBox: quatre routers MikroTik, 7 segments de xarxa
+interna, 3 servidors i 4 servidors d'impressió (template Debian Server),
+12 equips d'usuari (template Debian Desktop) i el node Proxmox VE pve01.
+La font de l'inventari és <code>configs/address-plan.tsv</code>, la mateixa que fan servir els scripts de desplegament.</p>
+
+<h2>1. Canvis respecte del disseny original</h2>
+<table class=""><thead><tr><th>Element</th><th>Disseny original (v1)</th><th>Disseny actual (v2)</th><th>Motiu</th></tr></thead><tbody>
+<tr><td>Routers</td><td>4 Cisco 2911 físics (Router0-3)</td><td>4 MikroTik CHR (RouterOS 7.21.4) a VirtualBox: mikrotik0-3 = router0-3</td><td>Laboratori virtualitzat i automatitzat (activitat 1).</td></tr>
+<tr><td>Plantes per router</td><td>Router0 = planta baixa, Router1-3 = plantes 1-3</td><td>mikrotik0: CPD (dmz, privada) i sortida a Internet; mikrotik1: pl0; mikrotik2: pl1 i pl2; mikrotik3: pl3 i pl3_direccio</td><td>Topologia de referència de VirtualCorp (relays DHCP i rutes de les activitats següents).</td></tr>
+<tr><td>Switches</td><td>7 Cisco Catalyst 2960 i 3 punts d&#x27;accés</td><td>Un switch virtual per segment: xarxes internes de VirtualBox amb els noms de l&#x27;enunciat</td><td>Cada xarxa interna és un domini de difusió aïllat.</td></tr>
+<tr><td>Servidors del CPD</td><td>intrasrv, filesrv, datasrv (privada); websrv, coresrv, streamingsrv (DMZ)</td><td>pve01 (.133), dbsrv (.134), infosrv (.135) a privada; websrv (.197) a la DMZ</td><td>Adreces i noms fixats per l&#x27;enunciat general. Intranet, directori, streaming, etc. aniran en contenidors a Proxmox.</td></tr>
+<tr><td>Virtualització</td><td>Servidors físics dedicats</td><td>pve01 amb Proxmox VE 9.2 (virtualització niada) per als serveis en contenidors</td><td>Millor aprofitament de recursos, còpies i creixement (enunciat, apartat 4).</td></tr>
+<tr><td>Taller de sistemes</td><td>10.0.2.0/24 amb PC sistemes 1-4</td><td>Eliminat</td><td>10.0.0.0/16 queda reservada per a la NAT de VirtualBox; no forma part de cap delegació.</td></tr>
+<tr><td>Direcció</td><td>director1 i director2</td><td>director1, director2 i director3</td><td>L&#x27;equip directiu de la delegació té tres persones.</td></tr>
+<tr><td>Configuració IP dels equips</td><td>Adreces estàtiques per equip</td><td>Tots els equips per DHCP (reserves per MAC); només pve01 és estàtic</td><td>Requisit de l&#x27;activitat 2. Les MAC són fixes i es documenten al pla d&#x27;adreçament.</td></tr>
+<tr><td>Encaminament</td><td>RIPv2</td><td>RIP a RouterOS (es manté) + NAT (masquerade) a mikrotik0</td><td>Sense canvis de disseny.</td></tr>
+</tbody></table>
+<p class="note">* Adreces reservades per a serveis d'activitats posteriors (dhcp01, dns01, servidors de projecte).</p>
+
+<h2 class="page">2. Segments de xarxa i adreçament</h2>
+<table class=""><thead><tr><th>Xarxa interna</th><th>Subxarxa</th><th>Passarel·la</th><th>Router · interfície</th><th>Ús</th><th>Adreces fixes / reservades</th><th>Pool DHCP previst</th></tr></thead><tbody>
+<tr><td>dmz</td><td>10.28.0.192/27</td><td>10.28.0.193</td><td>mikrotik0 · ether3</td><td>DMZ: serveis publicats a Internet</td><td>websrv .197</td><td>10.28.0.210 – .220</td></tr>
+<tr><td>privada</td><td>10.28.0.128/26</td><td>10.28.0.129</td><td>mikrotik0 · ether4</td><td>Zona privada del CPD</td><td>pve01 .133 (estàtica), dbsrv .134, infosrv .135, dhcp01 .136*, dns01 .137*</td><td>10.28.0.160 – .190</td></tr>
+<tr><td>pl0</td><td>10.28.0.0/25</td><td>10.28.0.1</td><td>mikrotik1 · ether4</td><td>Planta baixa: consergeria i expositors</td><td>conserge1-2 .10-.11, expo1-4 .33-.36, printer0 .65</td><td>10.28.0.100 – .126</td></tr>
+<tr><td>pl1</td><td>10.28.1.0/24</td><td>10.28.1.1</td><td>mikrotik2 · ether4</td><td>Planta 1: desenvolupament</td><td>servidors de projecte .10-.13*, printer1 .65</td><td>10.28.1.100 – .254</td></tr>
+<tr><td>pl2</td><td>10.28.2.0/24</td><td>10.28.2.1</td><td>mikrotik2 · ether5</td><td>Planta 2: desenvolupament</td><td>servidors de projecte .10-.11*, printer2 .65</td><td>10.28.2.100 – .254</td></tr>
+<tr><td>pl3</td><td>10.28.3.0/25</td><td>10.28.3.1</td><td>mikrotik3 · ether3</td><td>Planta 3: departaments corporatius</td><td>printer3 .65</td><td>10.28.3.10 – .50</td></tr>
+<tr><td>pl3_direccio</td><td>10.28.3.128/25</td><td>10.28.3.129</td><td>mikrotik3 · ether4</td><td>Planta 3: xarxa aïllada de direcció</td><td>director1-3 .130-.132</td><td>10.28.3.140 – .150</td></tr>
+</tbody></table>
+<h2>3. Enllaços entre routers i encaminament</h2>
+<table class=""><thead><tr><th>Xarxa interna</th><th>Subxarxa</th><th>Extrem A</th><th>Extrem B</th></tr></thead><tbody>
+<tr><td>rt0_1</td><td>10.28.0.224/30</td><td>mikrotik0 · ether2 (.225)</td><td>mikrotik1 · ether2 (.226)</td></tr>
+<tr><td>rt1_2</td><td>10.28.0.228/30</td><td>mikrotik1 · ether3 (.229)</td><td>mikrotik2 · ether2 (.230)</td></tr>
+<tr><td>rt2_3</td><td>10.28.0.232/30</td><td>mikrotik2 · ether3 (.233)</td><td>mikrotik3 · ether2 (.234)</td></tr>
+</tbody></table>
+<p>Els routers intercanvien les rutes amb <b>RIP</b>; mikrotik1-3 tenen, a més, una ruta per defecte cap al router anterior.
+mikrotik0 rep la seva ruta per defecte pel DHCP de la NAT de VirtualBox i fa <i>masquerade</i> de tot el trànsit que surt per ether1.
+És l'única màquina amb una interfície NAT: la resta d'equips es connecten exclusivament a xarxes internes.</p>
+
+<h2 class="page">4. Topologia física (VirtualBox)</h2>
+<p class="note">Cada xarxa interna de VirtualBox fa de switch del seu segment. Totes les interfícies dels equips són de tipus
+<i>Internal Network</i> amb el nom exacte del segment.</p>
+<svg viewBox="0 0 1100 569" xmlns="http://www.w3.org/2000/svg" font-family="DejaVu Sans, Arial, sans-serif">
+<ellipse cx="150" cy="42" rx="70" ry="24" fill="#fff" stroke="#90a4ae" stroke-width="1.4"/>
+<text x="150" y="40" text-anchor="middle" font-size="11" font-weight="600" fill="#37474f">Internet</text>
+<text x="150" y="53" text-anchor="middle" font-size="9" font-weight="400" fill="#37474f">(NAT de VirtualBox)</text>
+<line x1="150" y1="66" x2="150" y2="140" stroke="#c62828" stroke-width="2"/>
+<text x="160" y="105" text-anchor="start" font-size="9" font-weight="400" fill="#c62828">ether1 · NAT (DHCP)</text>
+<line x1="205" y1="165" x2="375" y2="165" stroke="#37474f" stroke-width="2"/>
+<text x="290.0" y="158" text-anchor="middle" font-size="10" font-weight="600" fill="#37474f">rt0_1</text>
+<text x="290.0" y="180" text-anchor="middle" font-size="9" font-weight="400" fill="#37474f">10.28.0.224/30</text>
+<line x1="485" y1="165" x2="635" y2="165" stroke="#37474f" stroke-width="2"/>
+<text x="560.0" y="158" text-anchor="middle" font-size="10" font-weight="600" fill="#37474f">rt1_2</text>
+<text x="560.0" y="180" text-anchor="middle" font-size="9" font-weight="400" fill="#37474f">10.28.0.228/30</text>
+<line x1="745" y1="165" x2="895" y2="165" stroke="#37474f" stroke-width="2"/>
+<text x="820.0" y="158" text-anchor="middle" font-size="10" font-weight="600" fill="#37474f">rt2_3</text>
+<text x="820.0" y="180" text-anchor="middle" font-size="9" font-weight="400" fill="#37474f">10.28.0.232/30</text>
+<rect x="95" y="140" width="110" height="50" rx="6" fill="#eceff1" stroke="#37474f" stroke-width="1.4"/>
+<text x="150.0" y="163.0" text-anchor="middle" font-size="11" font-weight="600" fill="#212121">mikrotik0</text>
+<text x="150.0" y="175.0" text-anchor="middle" font-size="9" fill="#455a64">router0 · RouterOS</text>
+<rect x="375" y="140" width="110" height="50" rx="6" fill="#eceff1" stroke="#37474f" stroke-width="1.4"/>
+<text x="430.0" y="163.0" text-anchor="middle" font-size="11" font-weight="600" fill="#212121">mikrotik1</text>
+<text x="430.0" y="175.0" text-anchor="middle" font-size="9" fill="#455a64">router1 · RouterOS</text>
+<rect x="635" y="140" width="110" height="50" rx="6" fill="#eceff1" stroke="#37474f" stroke-width="1.4"/>
+<text x="690.0" y="163.0" text-anchor="middle" font-size="11" font-weight="600" fill="#212121">mikrotik2</text>
+<text x="690.0" y="175.0" text-anchor="middle" font-size="9" fill="#455a64">router2 · RouterOS</text>
+<rect x="895" y="140" width="110" height="50" rx="6" fill="#eceff1" stroke="#37474f" stroke-width="1.4"/>
+<text x="950.0" y="163.0" text-anchor="middle" font-size="11" font-weight="600" fill="#212121">mikrotik3</text>
+<text x="950.0" y="175.0" text-anchor="middle" font-size="9" fill="#455a64">router3 · RouterOS</text>
+<line x1="150" y1="190" x2="85" y2="250" stroke="#78909c" stroke-width="1.4"/>
+<rect x="30" y="250" width="110" height="34" rx="6" fill="#fafafa" stroke="#607d8b" stroke-width="1.4"/>
+<text x="85.0" y="265.0" text-anchor="middle" font-size="11" font-weight="600" fill="#212121">dmz</text>
+<text x="85.0" y="277.0" text-anchor="middle" font-size="9" fill="#455a64">xarxa interna</text>
+<line x1="85" y1="284" x2="85" y2="311" stroke="#78909c" stroke-width="1.4"/>
+<rect x="33" y="300" width="104" height="22" rx="4" fill="#e3f2fd" stroke="#1565c0" stroke-width="1.4"/>
+<text x="85.0" y="315.0" text-anchor="middle" font-size="11" font-weight="400" fill="#212121">websrv</text>
+<line x1="150" y1="190" x2="215" y2="250" stroke="#78909c" stroke-width="1.4"/>
+<rect x="160" y="250" width="110" height="34" rx="6" fill="#fafafa" stroke="#607d8b" stroke-width="1.4"/>
+<text x="215.0" y="265.0" text-anchor="middle" font-size="11" font-weight="600" fill="#212121">privada</text>
+<text x="215.0" y="277.0" text-anchor="middle" font-size="9" fill="#455a64">xarxa interna</text>
+<line x1="215" y1="284" x2="215" y2="365" stroke="#78909c" stroke-width="1.4"/>
+<rect x="163" y="300" width="104" height="22" rx="4" fill="#ede7f6" stroke="#5e35b1" stroke-width="1.4"/>
+<text x="215.0" y="315.0" text-anchor="middle" font-size="11" font-weight="400" fill="#212121">pve01</text>
+<rect x="163" y="327" width="104" height="22" rx="4" fill="#e3f2fd" stroke="#1565c0" stroke-width="1.4"/>
+<text x="215.0" y="342.0" text-anchor="middle" font-size="11" font-weight="400" fill="#212121">dbsrv</text>
+<rect x="163" y="354" width="104" height="22" rx="4" fill="#e3f2fd" stroke="#1565c0" stroke-width="1.4"/>
+<text x="215.0" y="369.0" text-anchor="middle" font-size="11" font-weight="400" fill="#212121">infosrv</text>
+<line x1="430" y1="190" x2="430" y2="250" stroke="#78909c" stroke-width="1.4"/>
+<rect x="375" y="250" width="110" height="34" rx="6" fill="#fafafa" stroke="#607d8b" stroke-width="1.4"/>
+<text x="430.0" y="265.0" text-anchor="middle" font-size="11" font-weight="600" fill="#212121">pl0</text>
+<text x="430.0" y="277.0" text-anchor="middle" font-size="9" fill="#455a64">xarxa interna</text>
+<line x1="430" y1="284" x2="430" y2="473" stroke="#78909c" stroke-width="1.4"/>
+<rect x="378" y="300" width="104" height="22" rx="4" fill="#fff3e0" stroke="#e65100" stroke-width="1.4"/>
+<text x="430.0" y="315.0" text-anchor="middle" font-size="11" font-weight="400" fill="#212121">printer0</text>
+<rect x="378" y="327" width="104" height="22" rx="4" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.4"/>
+<text x="430.0" y="342.0" text-anchor="middle" font-size="11" font-weight="400" fill="#212121">conserge1</text>
+<rect x="378" y="354" width="104" height="22" rx="4" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.4"/>
+<text x="430.0" y="369.0" text-anchor="middle" font-size="11" font-weight="400" fill="#212121">conserge2</text>
+<rect x="378" y="381" width="104" height="22" rx="4" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.4"/>
+<text x="430.0" y="396.0" text-anchor="middle" font-size="11" font-weight="400" fill="#212121">expo1</text>
+<rect x="378" y="408" width="104" height="22" rx="4" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.4"/>
+<text x="430.0" y="423.0" text-anchor="middle" font-size="11" font-weight="400" fill="#212121">expo2</text>
+<rect x="378" y="435" width="104" height="22" rx="4" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.4"/>
+<text x="430.0" y="450.0" text-anchor="middle" font-size="11" font-weight="400" fill="#212121">expo3</text>
+<rect x="378" y="462" width="104" height="22" rx="4" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.4"/>
+<text x="430.0" y="477.0" text-anchor="middle" font-size="11" font-weight="400" fill="#212121">expo4</text>
+<line x1="690" y1="190" x2="625" y2="250" stroke="#78909c" stroke-width="1.4"/>
+<rect x="570" y="250" width="110" height="34" rx="6" fill="#fafafa" stroke="#607d8b" stroke-width="1.4"/>
+<text x="625.0" y="265.0" text-anchor="middle" font-size="11" font-weight="600" fill="#212121">pl1</text>
+<text x="625.0" y="277.0" text-anchor="middle" font-size="9" fill="#455a64">xarxa interna</text>
+<line x1="625" y1="284" x2="625" y2="338" stroke="#78909c" stroke-width="1.4"/>
+<rect x="573" y="300" width="104" height="22" rx="4" fill="#fff3e0" stroke="#e65100" stroke-width="1.4"/>
+<text x="625.0" y="315.0" text-anchor="middle" font-size="11" font-weight="400" fill="#212121">printer1</text>
+<rect x="573" y="327" width="104" height="22" rx="4" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.4"/>
+<text x="625.0" y="342.0" text-anchor="middle" font-size="11" font-weight="400" fill="#212121">pc-pl1-01</text>
+<line x1="690" y1="190" x2="755" y2="250" stroke="#78909c" stroke-width="1.4"/>
+<rect x="700" y="250" width="110" height="34" rx="6" fill="#fafafa" stroke="#607d8b" stroke-width="1.4"/>
+<text x="755.0" y="265.0" text-anchor="middle" font-size="11" font-weight="600" fill="#212121">pl2</text>
+<text x="755.0" y="277.0" text-anchor="middle" font-size="9" fill="#455a64">xarxa interna</text>
+<line x1="755" y1="284" x2="755" y2="338" stroke="#78909c" stroke-width="1.4"/>
+<rect x="703" y="300" width="104" height="22" rx="4" fill="#fff3e0" stroke="#e65100" stroke-width="1.4"/>
+<text x="755.0" y="315.0" text-anchor="middle" font-size="11" font-weight="400" fill="#212121">printer2</text>
+<rect x="703" y="327" width="104" height="22" rx="4" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.4"/>
+<text x="755.0" y="342.0" text-anchor="middle" font-size="11" font-weight="400" fill="#212121">pc-pl2-01</text>
+<line x1="950" y1="190" x2="885" y2="250" stroke="#78909c" stroke-width="1.4"/>
+<rect x="830" y="250" width="110" height="34" rx="6" fill="#fafafa" stroke="#607d8b" stroke-width="1.4"/>
+<text x="885.0" y="265.0" text-anchor="middle" font-size="11" font-weight="600" fill="#212121">pl3</text>
+<text x="885.0" y="277.0" text-anchor="middle" font-size="9" fill="#455a64">xarxa interna</text>
+<line x1="885" y1="284" x2="885" y2="338" stroke="#78909c" stroke-width="1.4"/>
+<rect x="833" y="300" width="104" height="22" rx="4" fill="#fff3e0" stroke="#e65100" stroke-width="1.4"/>
+<text x="885.0" y="315.0" text-anchor="middle" font-size="11" font-weight="400" fill="#212121">printer3</text>
+<rect x="833" y="327" width="104" height="22" rx="4" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.4"/>
+<text x="885.0" y="342.0" text-anchor="middle" font-size="11" font-weight="400" fill="#212121">pc-pl3-01</text>
+<line x1="950" y1="190" x2="1015" y2="250" stroke="#78909c" stroke-width="1.4"/>
+<rect x="960" y="250" width="110" height="34" rx="6" fill="#fafafa" stroke="#607d8b" stroke-width="1.4"/>
+<text x="1015.0" y="265.0" text-anchor="middle" font-size="11" font-weight="600" fill="#212121">pl3_direccio</text>
+<text x="1015.0" y="277.0" text-anchor="middle" font-size="9" fill="#455a64">xarxa interna</text>
+<line x1="1015" y1="284" x2="1015" y2="365" stroke="#78909c" stroke-width="1.4"/>
+<rect x="963" y="300" width="104" height="22" rx="4" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.4"/>
+<text x="1015.0" y="315.0" text-anchor="middle" font-size="11" font-weight="400" fill="#212121">director1</text>
+<rect x="963" y="327" width="104" height="22" rx="4" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.4"/>
+<text x="1015.0" y="342.0" text-anchor="middle" font-size="11" font-weight="400" fill="#212121">director2</text>
+<rect x="963" y="354" width="104" height="22" rx="4" fill="#e8f5e9" stroke="#2e7d32" stroke-width="1.4"/>
+<text x="1015.0" y="369.0" text-anchor="middle" font-size="11" font-weight="400" fill="#212121">director3</text>
+<rect x="20" y="541" width="14" height="12" rx="2" fill="#eceff1" stroke="#37474f"/>
+<text x="39" y="551" text-anchor="start" font-size="9" font-weight="400" fill="#37474f">Router MikroTik</text>
+<rect x="195" y="541" width="14" height="12" rx="2" fill="#fafafa" stroke="#607d8b"/>
+<text x="214" y="551" text-anchor="start" font-size="9" font-weight="400" fill="#37474f">Xarxa interna VirtualBox</text>
+<rect x="370" y="541" width="14" height="12" rx="2" fill="#ede7f6" stroke="#5e35b1"/>
+<text x="389" y="551" text-anchor="start" font-size="9" font-weight="400" fill="#37474f">Proxmox VE (ISO)</text>
+<rect x="545" y="541" width="14" height="12" rx="2" fill="#e3f2fd" stroke="#1565c0"/>
+<text x="564" y="551" text-anchor="start" font-size="9" font-weight="400" fill="#37474f">Clon template server</text>
+<rect x="720" y="541" width="14" height="12" rx="2" fill="#fff3e0" stroke="#e65100"/>
+<text x="739" y="551" text-anchor="start" font-size="9" font-weight="400" fill="#37474f">Impressora (clon server)</text>
+<rect x="895" y="541" width="14" height="12" rx="2" fill="#e8f5e9" stroke="#2e7d32"/>
+<text x="914" y="551" text-anchor="start" font-size="9" font-weight="400" fill="#37474f">Clon template desktop</text>
+</svg>
+
+<h2 class="page">5. Topologia lògica</h2>
+<svg viewBox="0 0 1100 470" xmlns="http://www.w3.org/2000/svg" font-family="DejaVu Sans, Arial, sans-serif">
+<ellipse cx="150" cy="40" rx="78" ry="24" fill="#fff" stroke="#90a4ae" stroke-width="1.4"/>
+<text x="150" y="37" text-anchor="middle" font-size="11" font-weight="600" fill="#37474f">Internet</text>
+<text x="150" y="50" text-anchor="middle" font-size="8" font-weight="400" fill="#37474f">10.0.2.0/24 (NAT VirtualBox)</text>
+<line x1="150" y1="64" x2="150" y2="130" stroke="#c62828" stroke-width="2"/>
+<text x="160" y="95" text-anchor="start" font-size="9" font-weight="400" fill="#c62828">10.0.2.15 (DHCP) · masquerade</text>
+<text x="160" y="107" text-anchor="start" font-size="9" font-weight="400" fill="#c62828">ruta per defecte → 10.0.2.2</text>
+<line x1="210" y1="160" x2="370" y2="160" stroke="#37474f" stroke-width="2"/>
+<text x="290.0" y="152" text-anchor="middle" font-size="10" font-weight="600" fill="#37474f">10.28.0.224/30</text>
+<text x="214" y="175" text-anchor="start" font-size="9" font-weight="400" fill="#37474f">.225</text>
+<text x="366" y="175" text-anchor="end" font-size="9" font-weight="400" fill="#37474f">.226</text>
+<line x1="490" y1="160" x2="630" y2="160" stroke="#37474f" stroke-width="2"/>
+<text x="560.0" y="152" text-anchor="middle" font-size="10" font-weight="600" fill="#37474f">10.28.0.228/30</text>
+<text x="494" y="175" text-anchor="start" font-size="9" font-weight="400" fill="#37474f">.229</text>
+<text x="626" y="175" text-anchor="end" font-size="9" font-weight="400" fill="#37474f">.230</text>
+<line x1="750" y1="160" x2="890" y2="160" stroke="#37474f" stroke-width="2"/>
+<text x="820.0" y="152" text-anchor="middle" font-size="10" font-weight="600" fill="#37474f">10.28.0.232/30</text>
+<text x="754" y="175" text-anchor="start" font-size="9" font-weight="400" fill="#37474f">.233</text>
+<text x="886" y="175" text-anchor="end" font-size="9" font-weight="400" fill="#37474f">.234</text>
+<rect x="90" y="130" width="120" height="58" rx="6" fill="#eceff1" stroke="#37474f" stroke-width="1.4"/>
+<text x="150.0" y="157.0" text-anchor="middle" font-size="11" font-weight="600" fill="#212121">mikrotik0</text>
+<text x="150.0" y="169.0" text-anchor="middle" font-size="9" fill="#455a64">RIP · per defecte: NAT</text>
+<rect x="370" y="130" width="120" height="58" rx="6" fill="#eceff1" stroke="#37474f" stroke-width="1.4"/>
+<text x="430.0" y="157.0" text-anchor="middle" font-size="11" font-weight="600" fill="#212121">mikrotik1</text>
+<text x="430.0" y="169.0" text-anchor="middle" font-size="9" fill="#455a64">RIP · per defecte → .225</text>
+<rect x="630" y="130" width="120" height="58" rx="6" fill="#eceff1" stroke="#37474f" stroke-width="1.4"/>
+<text x="690.0" y="157.0" text-anchor="middle" font-size="11" font-weight="600" fill="#212121">mikrotik2</text>
+<text x="690.0" y="169.0" text-anchor="middle" font-size="9" fill="#455a64">RIP · per defecte → .229</text>
+<rect x="890" y="130" width="120" height="58" rx="6" fill="#eceff1" stroke="#37474f" stroke-width="1.4"/>
+<text x="950.0" y="157.0" text-anchor="middle" font-size="11" font-weight="600" fill="#212121">mikrotik3</text>
+<text x="950.0" y="169.0" text-anchor="middle" font-size="9" fill="#455a64">RIP · per defecte → .233</text>
+<line x1="150" y1="188" x2="85" y2="250" stroke="#78909c" stroke-width="1.4"/>
+<text x="109.5" y="225" text-anchor="end" font-size="9" font-weight="600" fill="#1565c0">.193</text>
+<rect x="25" y="250" width="120" height="74" rx="8" fill="#fafafa" stroke="#607d8b" stroke-width="1.4"/>
+<text x="85" y="268" text-anchor="middle" font-size="11" font-weight="600" fill="#212121">dmz</text>
+<text x="85" y="284" text-anchor="middle" font-size="10" font-weight="600" fill="#1565c0">10.28.0.192/27</text>
+<text x="85" y="298" text-anchor="middle" font-size="9" font-weight="400" fill="#37474f">gw 10.28.0.193</text>
+<text x="85" y="312" text-anchor="middle" font-size="8" font-weight="400" fill="#607d8b">255.255.255.224</text>
+<line x1="150" y1="188" x2="215" y2="250" stroke="#78909c" stroke-width="1.4"/>
+<text x="190.5" y="225" text-anchor="start" font-size="9" font-weight="600" fill="#1565c0">.129</text>
+<rect x="155" y="250" width="120" height="74" rx="8" fill="#fafafa" stroke="#607d8b" stroke-width="1.4"/>
+<text x="215" y="268" text-anchor="middle" font-size="11" font-weight="600" fill="#212121">privada</text>
+<text x="215" y="284" text-anchor="middle" font-size="10" font-weight="600" fill="#1565c0">10.28.0.128/26</text>
+<text x="215" y="298" text-anchor="middle" font-size="9" font-weight="400" fill="#37474f">gw 10.28.0.129</text>
+<text x="215" y="312" text-anchor="middle" font-size="8" font-weight="400" fill="#607d8b">255.255.255.192</text>
+<line x1="430" y1="188" x2="430" y2="250" stroke="#78909c" stroke-width="1.4"/>
+<text x="438.0" y="225" text-anchor="start" font-size="9" font-weight="600" fill="#1565c0">.1</text>
+<rect x="370" y="250" width="120" height="74" rx="8" fill="#fafafa" stroke="#607d8b" stroke-width="1.4"/>
+<text x="430" y="268" text-anchor="middle" font-size="11" font-weight="600" fill="#212121">pl0</text>
+<text x="430" y="284" text-anchor="middle" font-size="10" font-weight="600" fill="#1565c0">10.28.0.0/25</text>
+<text x="430" y="298" text-anchor="middle" font-size="9" font-weight="400" fill="#37474f">gw 10.28.0.1</text>
+<text x="430" y="312" text-anchor="middle" font-size="8" font-weight="400" fill="#607d8b">255.255.255.128</text>
+<line x1="690" y1="188" x2="625" y2="250" stroke="#78909c" stroke-width="1.4"/>
+<text x="649.5" y="225" text-anchor="end" font-size="9" font-weight="600" fill="#1565c0">.1</text>
+<rect x="565" y="250" width="120" height="74" rx="8" fill="#fafafa" stroke="#607d8b" stroke-width="1.4"/>
+<text x="625" y="268" text-anchor="middle" font-size="11" font-weight="600" fill="#212121">pl1</text>
+<text x="625" y="284" text-anchor="middle" font-size="10" font-weight="600" fill="#1565c0">10.28.1.0/24</text>
+<text x="625" y="298" text-anchor="middle" font-size="9" font-weight="400" fill="#37474f">gw 10.28.1.1</text>
+<text x="625" y="312" text-anchor="middle" font-size="8" font-weight="400" fill="#607d8b">255.255.255.0</text>
+<line x1="690" y1="188" x2="755" y2="250" stroke="#78909c" stroke-width="1.4"/>
+<text x="730.5" y="225" text-anchor="start" font-size="9" font-weight="600" fill="#1565c0">.1</text>
+<rect x="695" y="250" width="120" height="74" rx="8" fill="#fafafa" stroke="#607d8b" stroke-width="1.4"/>
+<text x="755" y="268" text-anchor="middle" font-size="11" font-weight="600" fill="#212121">pl2</text>
+<text x="755" y="284" text-anchor="middle" font-size="10" font-weight="600" fill="#1565c0">10.28.2.0/24</text>
+<text x="755" y="298" text-anchor="middle" font-size="9" font-weight="400" fill="#37474f">gw 10.28.2.1</text>
+<text x="755" y="312" text-anchor="middle" font-size="8" font-weight="400" fill="#607d8b">255.255.255.0</text>
+<line x1="950" y1="188" x2="885" y2="250" stroke="#78909c" stroke-width="1.4"/>
+<text x="909.5" y="225" text-anchor="end" font-size="9" font-weight="600" fill="#1565c0">.1</text>
+<rect x="825" y="250" width="120" height="74" rx="8" fill="#fafafa" stroke="#607d8b" stroke-width="1.4"/>
+<text x="885" y="268" text-anchor="middle" font-size="11" font-weight="600" fill="#212121">pl3</text>
+<text x="885" y="284" text-anchor="middle" font-size="10" font-weight="600" fill="#1565c0">10.28.3.0/25</text>
+<text x="885" y="298" text-anchor="middle" font-size="9" font-weight="400" fill="#37474f">gw 10.28.3.1</text>
+<text x="885" y="312" text-anchor="middle" font-size="8" font-weight="400" fill="#607d8b">255.255.255.128</text>
+<line x1="950" y1="188" x2="1015" y2="250" stroke="#78909c" stroke-width="1.4"/>
+<text x="990.5" y="225" text-anchor="start" font-size="9" font-weight="600" fill="#1565c0">.129</text>
+<rect x="955" y="250" width="120" height="74" rx="8" fill="#fafafa" stroke="#607d8b" stroke-width="1.4"/>
+<text x="1015" y="268" text-anchor="middle" font-size="11" font-weight="600" fill="#212121">pl3_direccio</text>
+<text x="1015" y="284" text-anchor="middle" font-size="10" font-weight="600" fill="#1565c0">10.28.3.128/25</text>
+<text x="1015" y="298" text-anchor="middle" font-size="9" font-weight="400" fill="#37474f">gw 10.28.3.129</text>
+<text x="1015" y="312" text-anchor="middle" font-size="8" font-weight="400" fill="#607d8b">255.255.255.128</text>
+<text x="85" y="345" text-anchor="middle" font-size="9" font-weight="400" fill="#37474f">websrv .197</text>
+<text x="215" y="345" text-anchor="middle" font-size="9" font-weight="400" fill="#37474f">pve01 .133 (fixa)</text>
+<text x="215" y="358" text-anchor="middle" font-size="9" font-weight="400" fill="#37474f">dbsrv .134</text>
+<text x="215" y="371" text-anchor="middle" font-size="9" font-weight="400" fill="#37474f">infosrv .135</text>
+<text x="430" y="345" text-anchor="middle" font-size="9" font-weight="400" fill="#37474f">conserge .10-.11</text>
+<text x="430" y="358" text-anchor="middle" font-size="9" font-weight="400" fill="#37474f">expo1-4 .33-.36</text>
+<text x="430" y="371" text-anchor="middle" font-size="9" font-weight="400" fill="#37474f">printer0 .65</text>
+<text x="625" y="345" text-anchor="middle" font-size="9" font-weight="400" fill="#37474f">printer1 .65</text>
+<text x="625" y="358" text-anchor="middle" font-size="9" font-weight="400" fill="#37474f">pool .100-.254</text>
+<text x="755" y="345" text-anchor="middle" font-size="9" font-weight="400" fill="#37474f">printer2 .65</text>
+<text x="755" y="358" text-anchor="middle" font-size="9" font-weight="400" fill="#37474f">pool .100-.254</text>
+<text x="885" y="345" text-anchor="middle" font-size="9" font-weight="400" fill="#37474f">printer3 .65</text>
+<text x="885" y="358" text-anchor="middle" font-size="9" font-weight="400" fill="#37474f">pool .10-.50</text>
+<text x="1015" y="345" text-anchor="middle" font-size="9" font-weight="400" fill="#37474f">director1-3</text>
+<text x="1015" y="358" text-anchor="middle" font-size="9" font-weight="400" fill="#37474f">.130-.132</text>
+<text x="20" y="430" text-anchor="start" font-size="10" font-weight="400" fill="#37474f">Encaminament dinàmic RIP entre els quatre routers; mikrotik0 és l&#x27;única sortida a Internet (NAT de VirtualBox + masquerade).</text>
+<text x="20" y="446" text-anchor="start" font-size="10" font-weight="400" fill="#37474f">Tots els equips obtenen la IP per DHCP (reserva per MAC). pve01 té IP estàtica perquè ha d&#x27;arrencar abans que el servei DHCP.</text>
+</svg>
+
+<h2 class="page">6. Inventari d'equips</h2>
+<table class=""><thead><tr><th>Equip</th><th>Rol</th><th>Origen</th><th>Xarxa</th><th>IPv4 prevista</th><th>MAC (NIC 1)</th><th>vCPU</th><th>RAM (MB)</th></tr></thead><tbody>
+<tr><td>pve01</td><td>Node Proxmox VE (hipervisor del CPD)</td><td>ISO Proxmox VE 9.2-1</td><td>privada</td><td>10.28.0.133/26</td><td>08:00:27:1c:0a:85</td><td>4</td><td>8192</td></tr>
+<tr><td>dbsrv</td><td>Servidor de bases de dades</td><td>tpl-debian13-server</td><td>privada</td><td>10.28.0.134/26</td><td>08:00:27:1c:0a:86</td><td>1</td><td>1024</td></tr>
+<tr><td>infosrv</td><td>Servidor documental i d&#x27;arxius</td><td>tpl-debian13-server</td><td>privada</td><td>10.28.0.135/26</td><td>08:00:27:1c:0a:87</td><td>1</td><td>1024</td></tr>
+<tr><td>websrv</td><td>Servidor web públic (DMZ)</td><td>tpl-debian13-server</td><td>dmz</td><td>10.28.0.197/27</td><td>08:00:27:1c:0b:c5</td><td>1</td><td>1024</td></tr>
+<tr><td>printer0</td><td>Servidor d&#x27;impressió planta 0</td><td>tpl-debian13-server</td><td>pl0</td><td>10.28.0.65/25</td><td>08:00:27:1c:00:41</td><td>1</td><td>512</td></tr>
+<tr><td>printer1</td><td>Servidor d&#x27;impressió planta 1</td><td>tpl-debian13-server</td><td>pl1</td><td>10.28.1.65/24</td><td>08:00:27:1c:01:41</td><td>1</td><td>512</td></tr>
+<tr><td>printer2</td><td>Servidor d&#x27;impressió planta 2</td><td>tpl-debian13-server</td><td>pl2</td><td>10.28.2.65/24</td><td>08:00:27:1c:02:41</td><td>1</td><td>512</td></tr>
+<tr><td>printer3</td><td>Servidor d&#x27;impressió planta 3</td><td>tpl-debian13-server</td><td>pl3</td><td>10.28.3.65/25</td><td>08:00:27:1c:03:41</td><td>1</td><td>512</td></tr>
+<tr><td>conserge1</td><td>Equip de consergeria</td><td>tpl-debian13-desktop</td><td>pl0</td><td>10.28.0.10/25</td><td>08:00:27:1c:00:0a</td><td>2</td><td>1536</td></tr>
+<tr><td>conserge2</td><td>Equip de consergeria</td><td>tpl-debian13-desktop</td><td>pl0</td><td>10.28.0.11/25</td><td>08:00:27:1c:00:0b</td><td>2</td><td>1536</td></tr>
+<tr><td>expo1</td><td>Expositor</td><td>tpl-debian13-desktop</td><td>pl0</td><td>10.28.0.33/25</td><td>08:00:27:1c:00:21</td><td>2</td><td>1536</td></tr>
+<tr><td>expo2</td><td>Expositor</td><td>tpl-debian13-desktop</td><td>pl0</td><td>10.28.0.34/25</td><td>08:00:27:1c:00:22</td><td>2</td><td>1536</td></tr>
+<tr><td>expo3</td><td>Expositor</td><td>tpl-debian13-desktop</td><td>pl0</td><td>10.28.0.35/25</td><td>08:00:27:1c:00:23</td><td>2</td><td>1536</td></tr>
+<tr><td>expo4</td><td>Expositor</td><td>tpl-debian13-desktop</td><td>pl0</td><td>10.28.0.36/25</td><td>08:00:27:1c:00:24</td><td>2</td><td>1536</td></tr>
+<tr><td>pc-pl1-01</td><td>Equip de desenvolupament planta 1</td><td>tpl-debian13-desktop</td><td>pl1</td><td>dhcp</td><td>08:00:27:1c:01:f1</td><td>2</td><td>1536</td></tr>
+<tr><td>pc-pl2-01</td><td>Equip de desenvolupament planta 2</td><td>tpl-debian13-desktop</td><td>pl2</td><td>dhcp</td><td>08:00:27:1c:02:f1</td><td>2</td><td>1536</td></tr>
+<tr><td>pc-pl3-01</td><td>Equip de departaments planta 3</td><td>tpl-debian13-desktop</td><td>pl3</td><td>dhcp</td><td>08:00:27:1c:03:f1</td><td>2</td><td>1536</td></tr>
+<tr><td>director1</td><td>Equip de direcció</td><td>tpl-debian13-desktop</td><td>pl3_direccio</td><td>10.28.3.130/25</td><td>08:00:27:1c:04:82</td><td>2</td><td>1536</td></tr>
+<tr><td>director2</td><td>Equip de direcció</td><td>tpl-debian13-desktop</td><td>pl3_direccio</td><td>10.28.3.131/25</td><td>08:00:27:1c:04:83</td><td>2</td><td>1536</td></tr>
+<tr><td>director3</td><td>Equip de direcció</td><td>tpl-debian13-desktop</td><td>pl3_direccio</td><td>10.28.3.132/25</td><td>08:00:27:1c:04:84</td><td>2</td><td>1536</td></tr>
+</tbody></table>
+<p class="note">Les MAC són fixes: 08:00:27 (VirtualBox) : 1c (delegació 28) : segment (00-04 plantes, 0a privada, 0b dmz) : darrer octet de la IP
+en hexadecimal (f1 per als equips del pool dinàmic). Així les reserves DHCP de l'activitat següent no depenen de MAC aleatòries.</p>
+
+<h2>7. Plataforma de virtualització</h2>
+<table class=""><thead><tr><th>Element</th><th>Configuració</th></tr></thead><tbody>
+<tr><td>Template Debian Server</td><td>Debian 13 (ISO 13.7.0 netinst), sense entorn gràfic: openssh-server, sudo, python3. Disc 20 GB. Base de servidors i impressores.</td></tr>
+<tr><td>Template Debian Desktop</td><td>Debian 13 amb LXQt (lxqt-core), SDDM i Falkon; sense Firefox ni ofimàtica. Disc 25 GB. Base dels equips d&#x27;usuari.</td></tr>
+<tr><td>Clons enllaçats</td><td>Cada equip Debian és un clon enllaçat de la instantània «base» del seu template: comparteix el disc base i només desa els canvis propis.</td></tr>
+<tr><td>Accés administratiu</td><td>Usuari sysadmin amb les claus SSH del professor (vcorp_auditor) i de l&#x27;alumne; sudo sense contrasenya; SSH només amb clau.</td></tr>
+<tr><td>pve01</td><td>Proxmox VE 9.2-1 instal·lat de manera desatesa des de la ISO. 4 vCPU, 8 GB de RAM, disc de 64 GB, ext4 sobre LVM (local-lvm amb LVM-thin), virtualització niada activada. IP estàtica 10.28.0.133/26, passarel·la 10.28.0.129, bridge vmbr0 sobre la xarxa privada (NIC en mode promiscu per als contenidors).</td></tr>
+</tbody></table>
+</body></html>
